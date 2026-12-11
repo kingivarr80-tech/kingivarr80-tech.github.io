@@ -214,17 +214,18 @@ const KT_API='https://script.google.com/macros/s/AKfycbxhRapjPrrEqfirtZ-3XMtkDzW
 const VAY_URL='./vay/',CHO_URL='../nhap-hang/',KT_URL='../robot-ke-toan/',KT_FULL='https://kingivarr80-tech.github.io/robot-ke-toan/';
 const $=s=>document.querySelector(s),LS={g:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},r:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 const NAMES={'cho:tq':'Trang chủ','cho:hd':'Hóa đơn','cho:mh':'Theo mặt hàng','cho:bth':'Bảng tổng hợp','cho:dc':'Đối chiếu','cho:bc':'Báo cáo chi phí tháng','cho:bg':'Bảng giá & so sánh','cho:dm':'Danh mục hàng','cho:th':'Tháng','cho:tk':'Tài khoản chợ','kt:list':'Phiếu trình','kt:new':'Tạo phiếu trình','kt:report':'Báo cáo','kt:archive':'Lưu trữ','kt:settings':'Cài đặt Kế toán','vp:set':'Tài khoản & phân quyền','vay:ds':'Tổng hợp khoản vay','vay:lt':'Lịch trả lãi tháng','vay:nk':'Nhật ký nhận / trả','vay:vh':'Vay hộ','vay:bc':'Báo cáo vay theo tháng'};
-let me=null,cur='cho:tq',F={},LOGX=0,Q=null,ADMIN=false,PQU=null,HASKT=false;
+let me=null,cur='cho:tq',F={},LOGX=0,Q=null,ADMIN=false,PQU=null,HASKT=false,PQP=null;
 try{Q=JSON.parse(LS.g('vp-q')||'null')}catch(e){}
 const api=(action,o)=>fetch(CHO_API,{method:'POST',body:JSON.stringify(Object.assign({action:action,token:LS.g('nh-token')},o||{}))}).then(r=>r.json());
 try{me=JSON.parse(LS.g('nh-me')||'null')}catch(e){}
 
 /* ---- đăng nhập một lần cho cả hai ---- */
 $('#lf').addEventListener('submit',async e=>{e.preventDefault();const u=$('#lu').value.trim(),p=$('#lp').value;$('#le').textContent='Đang đăng nhập…';$('#lb').disabled=true;
+  const kp=fetch(KT_API,{method:'POST',body:JSON.stringify({fn:'dangNhap',args:[u,p]})}).then(r=>r.json()).catch(()=>null);
   try{const j=await fetch(CHO_API,{method:'POST',body:JSON.stringify({action:'login',user:u,pass:p})}).then(r=>r.json());
     if(!j.ok){$('#le').textContent=j.loi||'Không đăng nhập được';return}
-    LS.s('nh-token',j.token);LS.s('nh-me',JSON.stringify(j.me));me=j.me;LS.r('nh-kt');LS.r('tk_token');
-    if(j.me.kt){try{const k=await fetch(KT_API,{method:'POST',body:JSON.stringify({fn:'dangNhap',args:[u,p]})}).then(r=>r.json());if(k.ok){LS.s('nh-kt',k.data.token);LS.s('tk_token',k.data.token)}}catch(e){}}
+    LS.s('nh-token',j.token);LS.s('nh-me',JSON.stringify(j.me));me=j.me;LS.r('nh-kt');LS.r('tk_token');PQP=api('pq').catch(()=>null);
+    if(j.me.kt){try{const k=await kp;if(k&&k.ok){LS.s('nh-kt',k.data.token);LS.s('tk_token',k.data.token)}}catch(e){}}
     $('#lp').value='';$('#le').textContent='';start();
   }catch(err){$('#le').textContent='Không kết nối được máy chủ'}finally{$('#lb').disabled=false}});
 
@@ -232,12 +233,13 @@ async function start(){
   $('#lg').hidden=true;$('#app').hidden=false;
   $('#un').textContent=me?me.ten:'';$('#av').textContent=((me&&me.ten)||'?').trim().split(/\s+/).pop().charAt(0).toUpperCase();
   $('#ur').textContent=me&&me.kt?({quan_tri:'Quản trị',ke_toan:'Kế toán',duyet:'Duyệt',trinh:'Trình',xem:'Chỉ xem'}[me.ktVaiTro]||'Nhân viên'):(me&&me.vaiTro==='admin'?'Quản trị chợ':'Nhân viên chợ');
-  HASKT=!!LS.g('tk_token')||!!(me&&me.kt);ADMIN=!!(me&&me.vaiTro==='admin');if(ADMIN)Q=null;
-  try{const j=await api('pq');if(j.ok){Q=j.muc||null;ADMIN=!!j.admin;PQU=j.users||null;LS.s('vp-q',JSON.stringify(Q))}else if(j.loi==='het_phien'){logout();return}}catch(e){}
-  HASKT=HASKT||ADMIN||!!(Q&&Q.some(x=>String(x).indexOf('kt:')===0));
-  applyQ();
-  if(ITEMS.some(i=>i.startsWith('cho:')&&can(i)))mk('cho',CHO_URL+'?embed=1&v='+Date.now());if(HASKT&&ITEMS.some(i=>i.startsWith('kt:')&&can(i)))mk('kt',KT_URL+'?embed=1&v='+Date.now());if(ITEMS.some(i=>i.startsWith('vay:')&&can(i)))mk('vay',VAY_URL+'?embed=1&v='+Date.now());
-  const h=location.hash.slice(1);go(NAMES[h]?h:'cho:tq');
+  const KT0=!!LS.g('tk_token')||!!(me&&me.kt);ADMIN=!!(me&&me.vaiTro==='admin');if(ADMIN)Q=null;
+  const pqp=PQP||api('pq');PQP=null;const h=location.hash.slice(1);
+  const run=()=>{HASKT=KT0||ADMIN||!!(Q&&Q.some(x=>String(x).indexOf('kt:')===0));applyQ();
+    if(ITEMS.some(i=>i.startsWith('cho:')&&can(i)))mk('cho',CHO_URL+'?embed=1&v='+Date.now());if(HASKT&&ITEMS.some(i=>i.startsWith('kt:')&&can(i)))mk('kt',KT_URL+'?embed=1&v='+Date.now());if(ITEMS.some(i=>i.startsWith('vay:')&&can(i)))mk('vay',VAY_URL+'?embed=1&v='+Date.now())};
+  let shown=false;if(ADMIN||LS.g('vp-q')!==null){run();go(NAMES[h]?h:'cho:tq');shown=true}
+  try{const j=await pqp;if(j&&j.ok){Q=j.muc||null;ADMIN=!!j.admin;PQU=j.users||null;LS.s('vp-q',JSON.stringify(Q))}else if(j&&j.loi==='het_phien'){logout();return}}catch(e){}
+  run();if(!shown)go(NAMES[h]?h:'cho:tq');else if(!can(cur))go(firstOk());
   setInterval(tick,700);badge();setInterval(badge,60000);
 }
 /* ---- phân quyền từng mục ---- */
