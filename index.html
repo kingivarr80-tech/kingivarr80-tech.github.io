@@ -214,25 +214,37 @@ const KT_API='https://script.google.com/macros/s/AKfycbxhRapjPrrEqfirtZ-3XMtkDzW
 const VAY_URL='./vay/',CHO_URL='../nhap-hang/',KT_URL='../robot-ke-toan/',KT_FULL='https://kingivarr80-tech.github.io/robot-ke-toan/';
 const $=s=>document.querySelector(s),LS={g:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},r:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 const NAMES={'cho:tq':'Trang chủ','cho:hd':'Hóa đơn','cho:mh':'Theo mặt hàng','cho:bth':'Bảng tổng hợp','cho:dc':'Đối chiếu','cho:bc':'Báo cáo chi phí tháng','cho:bg':'Bảng giá & so sánh','cho:dm':'Danh mục hàng','cho:th':'Tháng','cho:tk':'Tài khoản chợ','kt:list':'Phiếu trình','kt:new':'Tạo phiếu trình','kt:report':'Báo cáo','kt:archive':'Lưu trữ','kt:settings':'Cài đặt Kế toán','vp:set':'Tài khoản & phân quyền','vay:ds':'Tổng hợp khoản vay','vay:lt':'Lịch trả lãi tháng','vay:nk':'Nhật ký nhận / trả','vay:vh':'Vay hộ','vay:bc':'Báo cáo vay theo tháng'};
-let me=null,cur='cho:tq',F={},LOGX=0,Q=null,ADMIN=false,PQU=null,HASKT=false,PQP=null;
+let me=null,cur='cho:tq',F={},LOGX=0,KTX=0,Q=null,ADMIN=false,PQU=null,HASKT=false,PQP=null;
 try{Q=JSON.parse(LS.g('vp-q')||'null')}catch(e){}
 const api=(action,o)=>fetch(CHO_API,{method:'POST',body:JSON.stringify(Object.assign({action:action,token:LS.g('nh-token')},o||{}))}).then(r=>r.json());
 try{me=JSON.parse(LS.g('nh-me')||'null')}catch(e){}
 
 /* ---- đăng nhập một lần cho cả hai ---- */
 $('#lf').addEventListener('submit',async e=>{e.preventDefault();const u=$('#lu').value.trim(),p=$('#lp').value;$('#le').textContent='Đang đăng nhập…';$('#lb').disabled=true;
-  const kp=fetch(KT_API,{method:'POST',body:JSON.stringify({fn:'dangNhap',args:[u,p]})}).then(r=>r.json()).catch(()=>null);
+  const kp=ktLogin(u,p);
   try{const j=await fetch(CHO_API,{method:'POST',body:JSON.stringify({action:'login',user:u,pass:p})}).then(r=>r.json());
     if(!j.ok){$('#le').textContent=j.loi||'Không đăng nhập được';return}
     LS.s('nh-token',j.token);LS.s('nh-me',JSON.stringify(j.me));me=j.me;LS.r('nh-kt');LS.r('tk_token');PQP=api('pq').catch(()=>null);
-    if(j.me.kt){try{const k=await kp;if(k&&k.ok){LS.s('nh-kt',k.data.token);LS.s('tk_token',k.data.token)}}catch(e){}}
+    LS.r('vp-ktfail');LS.s('vp-lgt',String(Date.now()));
+    if(j.me.kt){let k=null;try{k=await kp}catch(e){}if(k&&k.ok&&k.data&&k.data.token){LS.s('nh-kt',k.data.token);LS.s('tk_token',k.data.token)}else LS.s('vp-ktfail',(k&&k.error)||'Không kết nối được Robot Kế toán')}
     $('#lp').value='';$('#le').textContent='';start();
   }catch(err){$('#le').textContent='Không kết nối được máy chủ'}finally{$('#lb').disabled=false}});
+
+/* Đăng nhập phần Kế toán: thử lại tối đa 3 lần nếu lỗi mạng (không thử lại khi sai mật khẩu) */
+async function ktLogin(u,p){for(let i=0;i<3;i++){try{return await fetch(KT_API,{method:'POST',body:JSON.stringify({fn:'dangNhap',args:[u,p]})}).then(r=>r.json())}catch(e){await new Promise(r=>setTimeout(r,1200))}}return null}
+/* Phần Kế toán đang hiện màn đăng nhập riêng của nó (1 ô tên + 1 ô mật khẩu, chưa ai gõ)? */
+function ktLoginShown(d){try{const ps=[...d.querySelectorAll('input[type=password]')].filter(x=>x.getClientRects().length&&!x.closest('dialog'));if(ps.length!==1)return false;
+  const a=d.activeElement;if(a&&a.tagName==='INPUT'&&a.value)return false;
+  const f=ps[0].closest('form')||ps[0].parentElement.parentElement;if(ps[0].value)return false;
+  return [...f.querySelectorAll('input:not([type=password]):not([type=hidden]):not([type=checkbox])')].filter(x=>x.getClientRects().length).length===1}catch(e){return false}}
+function hetPhien(){try{sessionStorage.setItem('vp-msg','Phiên làm việc đã hết. Đăng nhập lại một lần là dùng được cả Kế toán và Chợ.')}catch(e){}logout()}
+try{const m=sessionStorage.getItem('vp-msg');if(m){$('#le').textContent=m;sessionStorage.removeItem('vp-msg')}}catch(e){}
 
 async function start(){
   $('#lg').hidden=true;$('#app').hidden=false;
   $('#un').textContent=me?me.ten:'';$('#av').textContent=((me&&me.ten)||'?').trim().split(/\s+/).pop().charAt(0).toUpperCase();
   $('#ur').textContent=me&&me.kt?({quan_tri:'Quản trị',ke_toan:'Kế toán',duyet:'Duyệt',trinh:'Trình',xem:'Chỉ xem'}[me.ktVaiTro]||'Nhân viên'):(me&&me.vaiTro==='admin'?'Quản trị chợ':'Nhân viên chợ');
+  if(me&&me.kt&&!LS.g('tk_token')&&!LS.g('vp-ktfail')){hetPhien();return}
   const KT0=!!LS.g('tk_token')||!!(me&&me.kt);ADMIN=!!(me&&me.vaiTro==='admin');if(ADMIN)Q=null;
   const pqp=PQP||api('pq');PQP=null;const h=location.hash.slice(1);
   const run=()=>{HASKT=KT0||ADMIN||!!(Q&&Q.some(x=>String(x).indexOf('kt:')===0));applyQ();
@@ -250,7 +262,7 @@ function applyQ(){document.querySelectorAll('[data-go]').forEach(b=>{const id=b.
 function secVis(){document.querySelectorAll('.sec').forEach(sc=>{const g=sc.nextElementSibling;sc.hidden=!g||![...g.querySelectorAll('.it')].some(x=>!x.hidden)})}
 function mk(k,src){if(F[k])return;const f=document.createElement('iframe');f.title=k==='kt'?'Robot Kế toán':k==='vay'?'Theo dõi lãi vay':'Robot chợ';f.src=src;f.hidden=true;$('#fr').appendChild(f);F[k]=f}
 function logout(){const t=LS.g('tk_token');if(t){try{fetch(KT_API,{method:'POST',body:JSON.stringify({fn:'dangXuat',args:[t]})})}catch(e){}}
-  ['nh-token','nh-me','nh-kt','tk_token','vp-q'].forEach(LS.r);location.hash='';location.reload()}
+  ['nh-token','nh-me','nh-kt','tk_token','vp-q','vp-ktfail','vp-lgt'].forEach(LS.r);location.hash='';location.reload()}
 
 /* ---- điều hướng ---- */
 function doc(k){try{return F[k]&&F[k].contentDocument}catch(e){return null}}
@@ -318,6 +330,7 @@ function tick(){
   if(dk){const s=dk.querySelector('#navSet');$('#nvSet').hidden=!(s&&!s.hidden)}
   $('#nvVp').hidden=!ADMIN;secVis();
   if(dc){if(dc.querySelector('#login:not([hidden])')){if(++LOGX>3){['nh-token','nh-me'].forEach(LS.r);location.reload()}}else LOGX=0}
+  if(dk&&me&&me.kt&&!LS.g('vp-ktfail')){if(ktLoginShown(dk)){if(!KTX)KTX=Date.now();else if(Date.now()-KTX>5000){KTX=0;if(Date.now()-Number(LS.g('vp-lgt')||0)<1800000)LS.s('vp-ktfail','Kế toán không nhận phiên chung');else hetPhien()}}else KTX=0}
 }
 /* ---- trang Thiết lập chung ---- */
 const GRPS=[['KẾ TOÁN',['kt:list','kt:new','kt:report','kt:archive']],['CHỢ · NHẬP HÀNG',['cho:tq','cho:hd','cho:mh','cho:bth','cho:dc','cho:bc']],['CHỢ · DỮ LIỆU',['cho:bg','cho:dm','cho:th']],['TÀI CHÍNH · VAY (chỉ người được chọn mới thấy)',['vay:ds','vay:lt','vay:nk','vay:vh','vay:bc']]];
