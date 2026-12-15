@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'><rect width='160' height='160' rx='36' fill='%23ffd84a'/><line x1='80' y1='30' x2='80' y2='46' stroke='%23141414' stroke-width='7' stroke-linecap='round'/><circle cx='80' cy='26' r='8' fill='%23141414'/><rect x='30' y='48' width='100' height='78' rx='22' fill='%23141414'/><rect x='20' y='74' width='12' height='26' rx='5' fill='%23141414'/><rect x='128' y='74' width='12' height='26' rx='5' fill='%23141414'/><circle cx='60' cy='84' r='10' fill='%23ffd84a'/><circle cx='100' cy='84' r='10' fill='%23ffd84a'/><path d='M64 106 Q80 116 96 106' fill='none' stroke='%23ffd84a' stroke-width='6' stroke-linecap='round'/></svg>">
 <link rel="apple-touch-icon" href="/van-phong/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Kế toán">
-<meta name="theme-color" content="#141414">
+<meta name="theme-color" content="#0b1b3a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -141,6 +141,49 @@ button{font:inherit}
   .menu{display:grid}
   #mini{display:none}
 }
+/* ===== GIAO DIỆN XANH DƯƠNG CHUYÊN NGHIỆP (v2) ===== */
+:root{--p:#2563eb;--pd:#1d4ed8;--pl:#eff6ff;--sky:#38bdf8;--nv:#0b1b3a;--nv2:#13284f;--ink:#0f172a;--mut:#64748b;--ln:#e2e8f0;--bgp:#f3f6fb}
+body{color:var(--ink);background:var(--bgp)}
+.lgA [fill="#85ced1"]{fill:var(--p)}.lgA [fill="#141414"]{fill:#fff}.lgA [stroke="#141414"]{stroke:#fff}.lgA [stroke="#85ced1"]{stroke:var(--p)}
+.lg{background:radial-gradient(1200px 600px at 85% -10%,#1e40af 0,transparent 60%),radial-gradient(900px 500px at -10% 110%,#0e7490 0,transparent 55%),linear-gradient(160deg,var(--nv),#0a1630 60%,#081127);position:relative;overflow:hidden}
+.lg::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(circle at 50% 40%,#000 0,transparent 75%);mask-image:radial-gradient(circle at 50% 40%,#000 0,transparent 75%)}
+.lc{position:relative;border-radius:22px;padding:34px 32px;box-shadow:0 30px 80px -20px rgba(2,8,23,.6),0 0 0 1px rgba(255,255,255,.08)}
+.lc .logo b{color:var(--ink)}.lc h1{letter-spacing:-.02em}.lc p{color:var(--mut)}
+.lc input{border-color:var(--ln);background:#f8fafc;transition:border-color .15s,box-shadow .15s,background .15s}
+.lc input:focus{border-color:var(--p);background:#fff;box-shadow:0 0 0 4px rgba(37,99,235,.15)}
+.lc button{background:linear-gradient(135deg,#3b82f6,var(--pd));color:#fff;box-shadow:0 10px 24px -10px rgba(37,99,235,.8);transition:transform .1s,filter .15s}
+.lc button:hover{filter:brightness(1.07)}.lc button:active{transform:translateY(1px)}
+.sb{background:linear-gradient(180deg,var(--nv2) 0,var(--nv) 55%,#081428 100%);color:#cbd5e1;box-shadow:1px 0 0 rgba(255,255,255,.04)}
+.sb .hd{padding-top:16px}.sb .hd .logo span{color:#7f93b5}
+.ib{color:#8aa0c6}.ib:hover{background:rgba(255,255,255,.08);color:#fff}.ib:focus-visible,.it:focus-visible{outline-color:var(--sky)}
+.sb .cta{background:linear-gradient(135deg,#3b82f6,var(--pd));color:#fff;box-shadow:0 8px 18px -10px rgba(59,130,246,.9)}
+.sb .cta:hover{background:linear-gradient(135deg,#60a5fa,var(--p))}.sb .cta.on{box-shadow:0 0 0 2px var(--nv),0 0 0 4px var(--sky)}
+.sb .ls{scrollbar-color:#24406e transparent}
+.sb .sec{color:#6b82aa}.sb .sec:hover{color:#dbe6f7}
+.it{color:#c7d3e8;border-radius:10px;transition:background .12s,color .12s}.it svg{color:#7f93b5}
+.it:hover{background:rgba(255,255,255,.06);color:#fff}.it:hover svg{color:var(--sky)}
+.it.on{background:linear-gradient(90deg,rgba(59,130,246,.28),rgba(59,130,246,.08));color:#fff}.it.on svg{color:var(--sky)}
+.it.on::before{background:var(--sky);box-shadow:0 0 10px var(--sky)}
+.it .bd{background:#ef4444;color:#fff}
+.sb .foot{border-top-color:rgba(255,255,255,.07)}.sb .av{background:linear-gradient(135deg,#3b82f6,#0ea5e9);color:#fff}.sb .who span{color:#7f93b5}
+.app.mini .sb .sec::after{background:rgba(255,255,255,.08)}
+.tb{height:58px;background:rgba(255,255,255,.92);-webkit-backdrop-filter:saturate(1.4) blur(8px);backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid var(--ln);box-shadow:0 6px 20px -16px rgba(15,23,42,.25)}
+.tb h1{letter-spacing:-.01em;color:var(--ink)}
+.tb .tag{border-radius:999px;padding:3px 10px;font-weight:800;letter-spacing:.02em}
+.tag.kt{background:#eef2ff;color:#4338ca}.tag.vp{background:var(--nv);color:#93c5fd}.tag.cho{background:#e0f2fe;color:#0369a1}.tag.vay{background:#fef3c7;color:#92400e}.tag.ct{background:#fce7f3;color:#be185d;border:0}
+.menu{border-color:var(--ln);color:var(--ink)}
+.vs{background:var(--bgp)}
+.card{border-color:var(--ln);border-radius:16px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px -18px rgba(15,23,42,.25)}
+.vs .lnk button{border-color:var(--ln);box-shadow:0 1px 2px rgba(15,23,42,.04)}.vs .lnk button:hover{border-color:var(--p);color:var(--p)}
+.ur:hover{background:#f1f5f9}.ur.on{background:linear-gradient(135deg,#3b82f6,var(--pd));color:#fff}.ur.on small{color:#dbeafe}
+.ur .av2{background:#dbeafe;color:var(--pd)}.ur.on .av2{background:#fff;color:var(--pd)}.ur.on .pl{background:#fff;color:var(--pd)}
+.ul input,.fd input,.fd select{border-color:var(--ln)}.ul input:focus,.fd input:focus,.fd select:focus{outline:none;border-color:var(--p);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+.ed .pre button:hover{border-color:var(--p);color:var(--p)}
+.ck label:has(input:checked){border-color:var(--p);background:var(--pl)}.ck label:has(input:checked) svg{color:var(--p)}.ck input{accent-color:var(--p)}
+.ed .bar .sv,.ul .add{background:linear-gradient(135deg,#3b82f6,var(--pd));color:#fff}
+.vc.on{border-color:var(--p);background:var(--pl);box-shadow:inset 0 0 0 1px var(--p)}
+.r-trinh{background:#334155}.ed .bar .st b{color:var(--ink)}
+.gq h3 button,.lk{color:var(--p)}
 </style>
 </head>
 <body>
