@@ -120,6 +120,16 @@ nav button{border-radius:8px 8px 0 0;transition:color .12s,background .12s}nav b
 .t tfoot td{background:light-dark(#0f172a,#e2e8f0)}
 .chk input{accent-color:#2563eb}
 #selsum{background:#0f172a;color:#fff}
+/* trạng thái đậm màu */
+.pay{border:1.5px solid light-dark(#bfdbfe,#1e3a8a);color:light-dark(#1d4ed8,#93c5fd);font-weight:800;letter-spacing:.01em}
+.pay.ok{background:linear-gradient(135deg,#22c55e,#15803d);color:#fff;border-color:transparent;box-shadow:0 3px 10px -5px rgba(21,128,61,.8)}
+.pay.late{background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff;border-color:transparent;box-shadow:0 3px 10px -5px rgba(185,28,28,.8)}
+.pay.today{background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff;border-color:transparent;box-shadow:0 3px 10px -5px rgba(29,78,216,.8)}
+.t .pay.part,.pay.part{background:linear-gradient(135deg,#f59e0b,#b45309);color:#fff;border-color:transparent;box-shadow:0 3px 10px -5px rgba(180,83,9,.8)}
+.pay:hover{filter:brightness(1.08)}
+.tag.ovt{background:#f59e0b;color:#fff}.tag.al{background:#fb923c;color:#fff}.tag.doi{background:#0ea5e9;color:#fff}
+.kpi.ok b{color:#15803d}.kpi.bad b{color:#dc2626}
+@media print{.pay,.t .pay.part,.pay.part,.pay.ok,.pay.late,.pay.today{color:#000!important;box-shadow:none!important}.tag.ovt,.tag.al,.tag.doi{color:#000!important;background:none!important}}
 </style>
 </head>
 <body>
