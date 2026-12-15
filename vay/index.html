@@ -102,6 +102,24 @@ dialog form{padding:20px 22px}dialog h2{margin:0 0 4px}
 .t td.dd .al{display:block;font-size:11px;color:var(--warn);font-weight:600}.t tfoot td{border-right-color:rgba(255,255,255,.15)}
 .subnav{display:flex;gap:6px;margin-bottom:8px}.subnav button{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:4px 14px;font-weight:700;font-size:13px;cursor:pointer;color:var(--mut)}.subnav button.on{background:var(--aqd);color:#fff;border-color:var(--aqd)}
 dialog.wide{width:min(1100px,96vw)}.pv .t td small{display:block}.prt div{font-size:12px;text-align:left}
+/* ===== GIAO DIỆN XANH DƯƠNG CHUYÊN NGHIỆP (v2) ===== */
+:root{--aq:#93c5fd;--aqd:#2563eb;--aql:light-dark(#eff6ff,#14213a);--line:light-dark(#e2e8f0,#243042);--soft:light-dark(#f8fafc,#151d2b);--mut:light-dark(#64748b,#94a3b8);--ink:light-dark(#0f172a,#e2e8f0);--bg:light-dark(#fff,#0f1623);--page:light-dark(#f3f6fb,#0a101b);--sh:0 1px 2px rgba(15,23,42,.05),0 8px 24px -18px rgba(15,23,42,.28)}
+@media screen{body{background:var(--page)}}
+header{background:color-mix(in srgb,var(--bg) 94%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 6px 20px -18px rgba(15,23,42,.35)}
+h1{letter-spacing:-.02em}
+nav button{border-radius:8px 8px 0 0;transition:color .12s,background .12s}nav button:hover{color:var(--ink);background:var(--soft)}nav button.on{color:var(--aqd);border-color:var(--aqd)}
+.btn{transition:background .12s,border-color .12s}.btn:hover{border-color:color-mix(in srgb,var(--aqd) 40%,var(--line))}
+.btn.pri{background:linear-gradient(135deg,#3b82f6,#1d4ed8);border-color:#1d4ed8;color:#fff;box-shadow:0 6px 16px -8px rgba(37,99,235,.7)}.btn.pri:hover{background:linear-gradient(135deg,#3b82f6,#1d4ed8);filter:brightness(1.06)}
+.kpi,.tw{background:var(--bg);box-shadow:var(--sh)}.tw{border-radius:14px}
+.kpi.hi{background:linear-gradient(135deg,#3b82f6,#1d4ed8);border-color:#1d4ed8;color:#fff}.kpi.hi span,.kpi.hi small{color:#dbeafe}
+.bar input[type=search]:focus,.bar select:focus{outline:none;border-color:var(--aqd);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+.t th{background:light-dark(#f1f5f9,#131c2b);color:light-dark(#475569,#94a3b8);border-bottom-color:#93c5fd}
+.t tr.g:hover td{background:light-dark(#dbeafe,#172554)}
+.t tr.k:hover td{background:light-dark(#f8fafc,#131c2b)}
+.t.bc tr.cur td{background:light-dark(#eff6ff,#14213a)}
+.t tfoot td{background:light-dark(#0f172a,#e2e8f0)}
+.chk input{accent-color:#2563eb}
+#selsum{background:#0f172a;color:#fff}
 </style>
 </head>
 <body>
