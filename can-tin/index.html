@@ -67,7 +67,7 @@ table.t{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;font
 .mi{height:34px;border:1px solid var(--line);border-radius:9px;padding:0 10px;background:var(--bg);font-variant-numeric:tabular-nums}
 .mi.n{text-align:right;width:150px}.mi.w{width:100%}
 @media(max-width:560px){.fr{grid-template-columns:1fr;gap:3px}}
-.chi{display:grid;gap:6px}.cl{display:grid;grid-template-columns:1fr 130px auto 30px;gap:6px;align-items:center}
+.chi{display:grid;gap:6px}.cl{display:grid;grid-template-columns:minmax(0,1fr) 140px auto 30px;gap:6px;align-items:center}.fr.frw{grid-template-columns:1fr;gap:6px;padding:4px 0}@media(max-width:560px){.cl{grid-template-columns:1fr 1fr;row-gap:4px}.cl .mi.w{grid-column:1/-1}}
 .cl .mi.n{width:100%}.cl label{font-size:12px;font-weight:600;color:var(--mut);display:flex;gap:4px;align-items:center;white-space:nowrap}
 .ib{border:0;background:none;cursor:pointer;width:28px;height:28px;border-radius:8px;color:var(--mut)}.ib:hover{background:var(--soft);color:var(--bad)}
 .res{margin-top:12px;border-radius:12px;background:#141414;color:#fff;padding:10px 14px;display:grid;gap:4px;font-size:13.5px}
@@ -222,7 +222,7 @@ function editor(d){const r=D.ngay[d],k=r.k||{};
   '<h3>Sổ trong ngày</h3><div class="fl">'+
   '<div class="fr"><label>Quỹ tiền lẻ đầu ngày<small>tiền lẻ có sẵn trong két khi mở bán</small></label>'+minp('qd',r.qd)+'</div>'+
   '<div class="fr"><label>Tiền NH<small>khách chuyển khoản vào tài khoản</small></label>'+minp('nh',r.nh)+'</div>'+
-  '<div class="fr"><label>Chi mua hàng</label><div class="chi" id="chi">'+chiRows(r.chi)+'<div><button class="btn sm addchi" data-a="addchi">+ Thêm khoản chi</button></div></div></div>'+
+  '<div class="fr frw"><label>Chi mua hàng<small>ghi rõ nội dung mua gì · tích "lấy từ tiền bán" nếu lấy tiền trong két</small></label><div class="chi" id="chi">'+chiRows(r.chi)+'<div><button class="btn sm addchi" data-a="addchi">+ Thêm khoản chi</button></div></div></div>'+
   '<div class="fr"><label>Quỹ tiền lẻ để lại<small>giữ lại trong két cho hôm sau, không nộp</small></label>'+minp('qc',r.qc)+'</div>'+
   '<div class="fr"><label>Doanh thu theo sổ bán<small>nếu có, để so thiếu / thừa</small></label><div style="display:flex;gap:6px;flex-wrap:wrap">'+minp('dts',r.dts,'không bắt buộc')+'<input class="mi" style="flex:1;min-width:120px" data-f="dtg" value="'+esc(r.dtg||'')+'" placeholder="ghi chú"></div></div>'+
   '<div class="fr"><label>Ghi chú ngày</label><input class="mi w" data-f="gc" value="'+esc(r.gc||'')+'"></div></div>'+
