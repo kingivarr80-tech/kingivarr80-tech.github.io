@@ -8,6 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2385ced1'/%3E%3Cpath d='M12 26 32 14l20 12z' fill='%23141414'/%3E%3Cpath d='M17 30v16M27 30v16M37 30v16M47 30v16' stroke='%23141414' stroke-width='5' stroke-linecap='round'/%3E%3Crect x='11' y='48' width='42' height='5' rx='2' fill='%23141414'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--mut:light-dark(#5b6670,#9aa6b1);--line:light-dark(#e3e7eb,#26303a);--soft:light-dark(#f5f7f9,#171e25);--aq:#85ced1;--aqd:#1f8a8e;--aql:light-dark(#eef8f8,#12292b);--ok:light-dark(#137a4b,#4fd18f);--okb:light-dark(#dcfce7,#14352a);--bad:light-dark(#c0322b,#ff7a70);--badb:light-dark(#fee2e2,#3b1a17);--warn:light-dark(#a86400,#ffc24d);--warnb:light-dark(#fef3c7,#3a2c10)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
@@ -130,6 +131,24 @@ nav button{border-radius:8px 8px 0 0;transition:color .12s,background .12s}nav b
 .tag.ovt{background:#f59e0b;color:#fff}.tag.al{background:#fb923c;color:#fff}.tag.doi{background:#0ea5e9;color:#fff}
 .kpi.ok b{color:#15803d}.kpi.bad b{color:#dc2626}
 @media print{.pay,.t .pay.part,.pay.part,.pay.ok,.pay.late,.pay.today{color:#000!important;box-shadow:none!important}.tag.ovt,.tag.al,.tag.doi{color:#000!important;background:none!important}}
+/* ===== MÀU TRƯỜNG PACIFIC (v3) – cùng giao diện với Sổ tay: navy · vàng · đỏ ===== */
+:root{--gold:#f2b705;--nv:light-dark(#0c306e,#a9c1f5);--aq:light-dark(#f2b705,#8a6a08);--aqd:light-dark(#0c306e,#4f7fe0);--aql:light-dark(#fff8de,#2a2714);--line:light-dark(#e0e6f1,#22305a);--soft:light-dark(#f2f5fb,#16234a);--mut:light-dark(#5d6b86,#9aa8c4);--ink:light-dark(#14213d,#e7ecf7);--bg:light-dark(#fff,#101b38);--page:light-dark(#f3f5fa,#0a1228);--bad:light-dark(#c8102e,#ff7a86);--sh:0 1px 2px rgba(12,48,110,.04),0 6px 18px -10px rgba(12,48,110,.18);--serif:"Noto Serif",Georgia,serif}
+body{font-family:"Be Vietnam Pro",system-ui,sans-serif}
+h1,h2{font-family:var(--serif);font-weight:700;color:var(--nv)}
+nav button.on{color:var(--nv);border-color:var(--gold)}
+.btn{border-radius:9px}.btn.pri,.btn.pri:hover{background:var(--aqd);border-color:var(--aqd);color:#fff;box-shadow:0 2px 0 var(--gold);filter:none}.btn.pri:hover{background:light-dark(#09234f,#3b68c4)}
+.kpi{border-top:3px solid var(--gold)}.kpi.hi{background:var(--aqd);border-color:var(--aqd);border-top-color:var(--gold);color:#fff}.kpi.hi b{color:#fff}.kpi.hi span,.kpi.hi small{color:#dbe4f6}.kpi.bad b{color:var(--bad)}
+.bar input[type=search]:focus,.bar select:focus{box-shadow:0 0 0 3px rgba(12,48,110,.13)}
+.t th{background:light-dark(#e9eef7,#1a2850);color:var(--nv);border-bottom-color:var(--gold)}
+.t tr.g:hover td{background:light-dark(#fff0b8,#3a3414)}.t tr.g .cv,.t td.dd b{color:var(--nv)}
+.t tr.k:hover td,.t.bc tr.cur td{background:var(--soft)}
+.t tfoot td{background:light-dark(#0c306e,#e7ecf7)}
+.chk input,.opts .chk input,.fd .chk input{accent-color:#0c306e}
+.pay{border-color:light-dark(#c3d0e8,#22305a);color:var(--nv)}.pay.today{background:#0c306e;color:#fff;border-color:transparent;box-shadow:none}
+.pay.late{background:#c8102e;box-shadow:none}
+.subnav button.on{background:var(--aqd);border-color:var(--aqd);box-shadow:0 2px 0 var(--gold)}
+#selsum{background:#0c306e;box-shadow:0 8px 24px rgba(9,35,79,.35),inset 0 -3px 0 #f2b705}
+dialog{border-top:4px solid var(--gold);border-radius:14px}dialog::backdrop{background:rgba(9,35,79,.5)}
 </style>
 </head>
 <body>
