@@ -27,7 +27,9 @@ button:disabled{opacity:.6}
   <h1>Sổ tay</h1>
   <p class="s">Thu chi, việc cần làm, ghi chú, báo cáo</p>
   <form id="f" hidden>
+    <p id="hd" class="s" hidden>Lần đầu dùng: đặt mật khẩu cho Sổ tay (ít nhất 6 ký tự).</p>
     <input id="pw" type="password" autocomplete="current-password" placeholder="Mật khẩu Sổ tay">
+    <input id="pw2" type="password" autocomplete="new-password" placeholder="Nhập lại mật khẩu" style="margin-top:10px" hidden>
     <button id="b">Đăng nhập</button>
   </form>
   <div id="tai">Đang mở Sổ tay…</div>
@@ -48,16 +50,28 @@ function goi(action, o, ms) {
   return fetch(API, { method: 'POST', body: JSON.stringify(b), credentials: 'omit', signal: ctl ? ctl.signal : undefined })
     .then(function (r) { return r.json() }).finally(function () { clearTimeout(t) });
 }
+var datMoi = false;
+function cheDo(moi) {
+  datMoi = moi; $('#hd').hidden = !moi; $('#pw2').hidden = !moi;
+  $('#pw').setAttribute('autocomplete', moi ? 'new-password' : 'current-password');
+  $('#pw').placeholder = moi ? 'Mật khẩu mới' : 'Mật khẩu Sổ tay';
+  $('#b').textContent = moi ? 'Lưu mật khẩu và mở Sổ tay' : 'Đăng nhập';
+}
 function hienDangNhap(loi) {
   $('#tai').hidden = true; $('#f').hidden = false; $('#m').textContent = loi || '';
+  goi('status', {}, 15000).then(function (j) { if (j && j.ok) cheDo(!j.setup) }).catch(function () {});
   setTimeout(function () { $('#pw').focus() }, 50);
 }
 $('#f').addEventListener('submit', function (e) {
   e.preventDefault(); var p = $('#pw').value; if (!p) return;
-  $('#b').disabled = true; $('#m').textContent = 'Đang đăng nhập…';
-  goi('login', { pass: p }).then(function (j) {
-    if (!j.ok) { $('#m').textContent = j.loi || 'Không đăng nhập được'; return }
-    LS.s(K.tk, j.token); $('#pw').value = ''; $('#f').hidden = true; $('#tai').hidden = false; $('#m').textContent = ''; mo();
+  if (datMoi) {
+    if (p.length < 6) { $('#m').textContent = 'Mật khẩu cần ít nhất 6 ký tự'; return }
+    if (p !== $('#pw2').value) { $('#m').textContent = 'Hai lần nhập không khớp'; return }
+  }
+  $('#b').disabled = true; $('#m').textContent = datMoi ? 'Đang lưu mật khẩu…' : 'Đang đăng nhập…';
+  goi(datMoi ? 'setup' : 'login', { pass: p }).then(function (j) {
+    if (!j.ok) { if (/Chưa đặt mật khẩu/.test(j.loi || '')) { cheDo(true); $('#m').textContent = 'Sổ tay chưa có mật khẩu. Đặt mật khẩu mới ở trên.'; return } if (/đã được đặt/.test(j.loi || '')) cheDo(false); $('#m').textContent = j.loi || 'Không đăng nhập được'; return }
+    cheDo(false); LS.s(K.tk, j.token); $('#pw').value = ''; $('#pw2').value = ''; $('#f').hidden = true; $('#tai').hidden = false; $('#m').textContent = ''; mo();
   }).catch(function () { $('#m').textContent = 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.' })
     .finally(function () { $('#b').disabled = false });
 });
