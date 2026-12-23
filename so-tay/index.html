@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0c306e">
+<title>Sổ tay</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c306e'/%3E%3Crect x='17' y='11' width='30' height='42' rx='5' fill='%23fff'/%3E%3Crect x='17' y='11' width='7' height='42' fill='%23fff7de'/%3E%3Crect x='24' y='11' width='1.6' height='42' fill='%23f2b705'/%3E%3Cpath d='M29 22h12M29 30h14M29 38h9' stroke='%23f2b705' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M38 11h5v13l-2.5-2-2.5 2z' fill='%23c8102e'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:linear-gradient(180deg,#0c306e,#09234f);font:16px "Be Vietnam Pro",system-ui,sans-serif;color:#fff}
+.box{width:min(360px,92vw);text-align:center}
+.logo{width:76px;height:76px;margin:0 auto 10px}
+h1{margin:0 0 4px;color:#f2b705;font-size:32px}
+p.s{margin:0 0 22px;color:#cfd9ee;font-size:14px}
+input{width:100%;padding:14px;border-radius:12px;border:2px solid transparent;font-size:17px;outline:0}
+input:focus{border-color:#f2b705}
+button{width:100%;margin-top:12px;padding:14px;border:0;border-radius:12px;background:#f2b705;color:#0c306e;font-size:17px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.6}
+#m{min-height:22px;margin-top:12px;color:#ffd0d6;font-size:14px}
+#tai{color:#cfd9ee}
+</style>
+</head>
+<body>
+<div class="box">
+  <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#fff" opacity=".1"/><rect x="17" y="11" width="30" height="42" rx="5" fill="#fff"/><rect x="17" y="11" width="7" height="42" fill="#fff7de"/><rect x="24" y="11" width="1.6" height="42" fill="#f2b705"/><path d="M29 22h12M29 30h14M29 38h9" stroke="#f2b705" stroke-width="3" stroke-linecap="round"/><path d="M38 11h5v13l-2.5-2-2.5 2z" fill="#c8102e"/></svg>
+  <h1>Sổ tay</h1>
+  <p class="s">Thu chi, việc cần làm, ghi chú, báo cáo</p>
+  <form id="f" hidden>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="Mật khẩu Sổ tay">
+    <button id="b">Đăng nhập</button>
+  </form>
+  <div id="tai">Đang mở Sổ tay…</div>
+  <div id="m"></div>
+</div>
+<script>
+/* Trang này chỉ là cửa đăng nhập. Giao diện và dữ liệu Sổ tay nằm trong Google Drive/Sheets
+   của chủ ứng dụng, chỉ gửi về sau khi đăng nhập đúng mật khẩu. */
+var API = "__API_URL__";
+var K = { tk: 'sotay-token', ui: 'sotay-ui', ver: 'sotay-ui-ver' };
+var LS = { g: function (k) { try { return localStorage.getItem(k) } catch (e) { return null } }, s: function (k, v) { try { localStorage.setItem(k, v) } catch (e) {} }, d: function (k) { try { localStorage.removeItem(k) } catch (e) {} } };
+var $ = function (s) { return document.querySelector(s) };
+
+function goi(action, o, ms) {
+  var b = Object.assign({ action: action, token: LS.g(K.tk) }, o || {});
+  var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  var t = ctl ? setTimeout(function () { ctl.abort() }, ms || 25000) : 0;
+  return fetch(API, { method: 'POST', body: JSON.stringify(b), credentials: 'omit', signal: ctl ? ctl.signal : undefined })
+    .then(function (r) { return r.json() }).finally(function () { clearTimeout(t) });
+}
+function hienDangNhap(loi) {
+  $('#tai').hidden = true; $('#f').hidden = false; $('#m').textContent = loi || '';
+  setTimeout(function () { $('#pw').focus() }, 50);
+}
+$('#f').addEventListener('submit', function (e) {
+  e.preventDefault(); var p = $('#pw').value; if (!p) return;
+  $('#b').disabled = true; $('#m').textContent = 'Đang đăng nhập…';
+  goi('login', { pass: p }).then(function (j) {
+    if (!j.ok) { $('#m').textContent = j.loi || 'Không đăng nhập được'; return }
+    LS.s(K.tk, j.token); $('#pw').value = ''; $('#f').hidden = true; $('#tai').hidden = false; $('#m').textContent = ''; mo();
+  }).catch(function () { $('#m').textContent = 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.' })
+    .finally(function () { $('#b').disabled = false });
+});
+
+function mo() {
+  if (!LS.g(K.tk)) return hienDangNhap('');
+  var cu = LS.g(K.ui), ver = LS.g(K.ver);
+  goi('ui', { ver: cu ? ver : '' }, cu ? 12000 : 40000).then(function (j) {
+    if (j.het) { LS.d(K.tk); return hienDangNhap('Phiên đăng nhập đã hết, vui lòng đăng nhập lại.') }
+    if (!j.ok) throw new Error(j.loi || 'Lỗi máy chủ');
+    if (!j.same) { LS.s(K.ui, j.html); LS.s(K.ver, j.ver); cu = j.html }
+    viet(cu);
+  }).catch(function (e) {
+    if (cu) return viet(cu);              /* không có mạng: mở bản đã lưu trên máy */
+    $('#tai').hidden = true;
+    $('#m').innerHTML = 'Chưa mở được Sổ tay (' + String(e && e.message || e).replace(/</g, '&lt;') + '). <a href="" style="color:#f2b705">Thử lại</a>';
+  });
+}
+
+function viet(html) {
+  var cfg = JSON.stringify({ api: API, k: K });
+  var tiem = '<script>(' + LOP.toString() + ')(' + cfg + ')</scr' + 'ipt>';
+  var i = html.indexOf('<head>');
+  html = i >= 0 ? html.slice(0, i + 6) + tiem + html.slice(i + 6) : tiem + html;
+  document.open(); document.write(html); document.close();
+}
+
+/* ===== Lớp thay cho window.claude: dữ liệu đi qua máy chủ Apps Script =====
+   Chạy bên trong trang Sổ tay sau khi viết ra. */
+function LOP(C) {
+  var LSg = function (k) { try { return localStorage.getItem(k) } catch (e) { return null } };
+  var LSs = function (k, v) { try { localStorage.setItem(k, v) } catch (e) {} };
+  var CK = 'sotay-cache-v1', QK = 'sotay-queue-v1', TK = 'sotay-t-v1';
+  var cache = {}, queue = [], lastT = 0, sending = false, timer = 0, poll = 0, loi = '', lanLoi = 0, hetPhien = false;
+  try { cache = JSON.parse(LSg(CK) || '{}') || {} } catch (e) { cache = {} }
+  try { queue = JSON.parse(LSg(QK) || '[]') || [] } catch (e) { queue = [] }
+  lastT = +(LSg(TK) || 0);
+  var colL = {}, docL = {};
+  function luu() { LSs(CK, JSON.stringify(cache)); LSs(QK, JSON.stringify(queue)); LSs(TK, String(lastT)) }
+  function goi(action, o) {
+    var b = Object.assign({ action: action, token: LSg(C.k.tk) }, o || {});
+    return fetch(C.api, { method: 'POST', body: JSON.stringify(b), credentials: 'omit' }).then(function (r) { return r.json() }).then(function (j) {
+      if (j && j.het) { hetPhien = true; ve(); throw new Error('het') }
+      if (!j || !j.ok) throw new Error(j && j.loi || 'Lỗi máy chủ');
+      return j;
+    });
+  }
+  function snapDoc(k) {
+    var c = cache[k], id = k.slice(k.indexOf('/') + 1);
+    return { id: id, exists: !!c, metadata: { fromCache: false, hasPendingWrites: false }, data: function () { return c ? JSON.parse(c.j) : undefined }, get: function (f) { var d = c ? JSON.parse(c.j) : undefined; return d ? d[f] : undefined } };
+  }
+  function docsOf(col) {
+    return Object.keys(cache).filter(function (k) { return k.slice(0, k.indexOf('/')) === col }).map(snapDoc);
+  }
+  function snapCol(col, changes) {
+    var docs = docsOf(col);
+    return { docs: docs, size: docs.length, empty: !docs.length, metadata: { fromCache: false }, forEach: function (f) { docs.forEach(f) }, docChanges: function () { return changes } };
+  }
+  function phat(changed) {
+    var byCol = {};
+    changed.forEach(function (x) { var col = x.k.slice(0, x.k.indexOf('/')); (byCol[col] = byCol[col] || []).push({ type: x.type, doc: snapDoc(x.k), oldIndex: -1, newIndex: -1 }); if (x.type === 'removed') byCol[col][byCol[col].length - 1].doc = { id: x.k.slice(x.k.indexOf('/') + 1), exists: false, data: function () { return x.old } }; });
+    Object.keys(byCol).forEach(function (col) { (colL[col] || []).slice().forEach(function (f) { try { f(snapCol(col, byCol[col])) } catch (e) { console.error(e) } }) });
+    changed.forEach(function (x) { (docL[x.k] || []).slice().forEach(function (f) { try { f(snapDoc(x.k)) } catch (e) { console.error(e) } }) });
+  }
+  function choGui(k) { for (var i = 0; i < queue.length; i++) if (queue[i].c + '/' + queue[i].id === k) return true; return false }
+  function nhan(rows, full) {
+    var changed = [], seen = {};
+    rows.forEach(function (r) {
+      var k = r[0] + '/' + r[1], del = full ? 0 : r[4]; seen[k] = 1;
+      if (choGui(k)) return;
+      var cur = cache[k];
+      if (del) { if (cur) { var old; try { old = JSON.parse(cur.j) } catch (e) {} delete cache[k]; changed.push({ k: k, type: 'removed', old: old }) } return }
+      if (!cur) { cache[k] = { j: r[2] }; changed.push({ k: k, type: 'added' }) }
+      else if (cur.j !== r[2]) { cache[k] = { j: r[2] }; changed.push({ k: k, type: 'modified' }) }
+    });
+    if (full) Object.keys(cache).forEach(function (k) { if (!seen[k] && !choGui(k)) { var old; try { old = JSON.parse(cache[k].j) } catch (e) {} delete cache[k]; changed.push({ k: k, type: 'removed', old: old }) } });
+    luu(); return changed;
+  }
+  var ready = goi('load').then(function (j) { lastT = j.now; nhan(j.docs, true); loi = ''; ve() })
+    .catch(function (e) { loi = hetPhien ? '' : 'Đang dùng dữ liệu đã lưu trên máy (chưa kết nối được máy chủ)'; ve() })
+    .then(function () { guiSom(); batDauHoi() });
+  function guiSom() { clearTimeout(timer); timer = setTimeout(gui, 400) }
+  function gui() {
+    if (sending || !queue.length || hetPhien) { ve(); return }
+    sending = true; var ops = queue.slice(0, 150); ve();
+    goi('write', { ops: ops }).then(function () {
+      queue = queue.filter(function (o) { return ops.indexOf(o) < 0 }); lanLoi = 0; loi = ''; luu();
+    }).catch(function (e) { lanLoi++; loi = hetPhien ? '' : 'Chưa lưu lên máy chủ được, sẽ thử lại'; })
+      .then(function () { sending = false; ve(); if (queue.length && !hetPhien) timer = setTimeout(gui, lanLoi ? Math.min(60000, 4000 * lanLoi) : 50) });
+  }
+  function hoi() {
+    if (hetPhien || document.hidden) return;
+    goi('since', { t: Math.max(0, lastT - 60000) }).then(function (j) { lastT = j.now; var ch = nhan(j.rows, false); if (ch.length) phat(ch); if (!queue.length) loi = ''; ve() }).catch(function () {});
+  }
+  function batDauHoi() { clearInterval(poll); poll = setInterval(hoi, 20000) }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { hoi(); if (queue.length) gui() } });
+  addEventListener('online', function () { hoi(); gui() });
+  function ghi(c, id, j, del) {
+    var k = c + '/' + id;
+    queue = queue.filter(function (o) { return o.c + '/' + o.id !== k || o === undefined });
+    if (del) { delete cache[k]; queue.push({ c: c, id: id, del: 1 }) } else { cache[k] = { j: j }; queue.push({ c: c, id: id, j: j }) }
+    luu(); guiSom();
+  }
+  function tachDuong(p) { p = String(p).replace(/^\/+|\/+$/g, ''); var i = p.indexOf('/'); return [p.slice(0, i), p.slice(i + 1)] }
+  function docRef(path) {
+    var t = tachDuong(path), c = t[0], id = t[1], k = c + '/' + id;
+    return {
+      id: id, path: k,
+      get: function () { return ready.then(function () { return snapDoc(k) }) },
+      set: function (d, opt) { return ready.then(function () { var v = d; if (opt && opt.merge && cache[k]) { v = Object.assign(JSON.parse(cache[k].j), d) } ghi(c, id, JSON.stringify(v)) }) },
+      update: function (d) { return this.set(d, { merge: true }) },
+      delete: function () { return ready.then(function () { ghi(c, id, null, true) }) },
+      onSnapshot: function (cb, err) { (docL[k] = docL[k] || []).push(cb); ready.then(function () { try { cb(snapDoc(k)) } catch (e) { console.error(e) } }); return function () { docL[k] = (docL[k] || []).filter(function (f) { return f !== cb }) } }
+    };
+  }
+  function colRef(col) {
+    col = String(col).replace(/^\/+|\/+$/g, '');
+    return {
+      id: col, path: col,
+      doc: function (id) { return docRef(col + '/' + id) },
+      get: function () { return ready.then(function () { return snapCol(col, docsOf(col).map(function (d) { return { type: 'added', doc: d } })) }) },
+      onSnapshot: function (cb, err) { (colL[col] = colL[col] || []).push(cb); ready.then(function () { try { cb(snapCol(col, docsOf(col).map(function (d) { return { type: 'added', doc: d } }))) } catch (e) { console.error(e) } }); return function () { colL[col] = (colL[col] || []).filter(function (f) { return f !== cb }) } }
+    };
+  }
+  var db = { doc: docRef, collection: colRef };
+
+  /* ---- lưu file và in: trong app Android dùng cầu nối SoTayApp, trên trình duyệt dùng cách thường ---- */
+  var APP = window.SoTayApp;
+  function b64(u8) { var s = '', n = 0x8000; for (var i = 0; i < u8.length; i += n) s += String.fromCharCode.apply(null, u8.subarray(i, i + n)); return btoa(s) }
+  function thanhBlob(d) { if (d instanceof Blob) return d; if (typeof d === 'string') return new Blob([d], { type: 'text/plain;charset=utf-8' }); if (d instanceof ArrayBuffer) return new Blob([d]); if (d && d.buffer) return new Blob([d]); return new Blob([String(d)]) }
+  function loaiFile(name, b) { if (b.type) return b.type; var e = String(name).split('.').pop().toLowerCase(); return ({ pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', json: 'application/json', txt: 'text/plain', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })[e] || 'application/octet-stream' }
+  function luuFile(name, data) {
+    var b = thanhBlob(data);
+    if (APP && APP.saveFile) return new Promise(function (ok, no) { var fr = new FileReader(); fr.onload = function () { ok(fr.result) }; fr.onerror = function () { no(fr.error) }; fr.readAsArrayBuffer(b) }).then(function (ab) { var r = APP.saveFile(String(name), loaiFile(name, b), b64(new Uint8Array(ab))); if (r && r.indexOf('loi:') === 0) { var e = new Error(r.slice(4)); e.code = 'error'; throw e } });
+    var u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = name; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u) }, 60000); return Promise.resolve();
+  }
+  var downloads = { save: function (o) { return luuFile(o.filename || o.name || 'file', o.data) } };
+  if (APP) {
+    if (APP.print) window.print = function () { APP.print(document.title || 'Sổ tay') };
+    /* link tải blob: (a download) không chạy trong app, chuyển sang cầu nối */
+    document.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest && e.target.closest('a[download]');
+      if (!a || !/^(blob:|data:)/.test(a.href)) return;
+      e.preventDefault(); fetch(a.href).then(function (r) { return r.blob() }).then(function (b) { return luuFile(a.getAttribute('download') || 'file', b) }).catch(function () {});
+    }, true);
+    var oc = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () { if (this.hasAttribute('download') && /^(blob:|data:)/.test(this.href)) { var a = this; fetch(a.href).then(function (r) { return r.blob() }).then(function (b) { return luuFile(a.getAttribute('download') || 'file', b) }).catch(function () {}); return } return oc.apply(this, arguments) };
+  }
+
+  window.claude = { use: function (name) { if (name === 'db') return ready.then(function () { return db }); if (name === 'downloads') return Promise.resolve(downloads); return Promise.resolve(null) } };
+
+  /* ---- nút mây nhỏ: trạng thái đồng bộ, đăng xuất ---- */
+  var nut, bang;
+  function ve() {
+    if (!document.body) return;
+    if (!nut) {
+      var st = document.createElement('style');
+      st.textContent = '#stmay{position:fixed;right:12px;bottom:12px;z-index:90;width:34px;height:34px;border-radius:50%;border:0;background:#0c306e;color:#fff;font-size:16px;box-shadow:0 2px 8px rgba(0,0,0,.25);opacity:.85;cursor:pointer;padding:0}#stmay.vang{background:#f2b705;color:#0c306e}#stmay.do{background:#c8102e}#stbang{position:fixed;right:12px;bottom:54px;z-index:91;width:250px;background:#fff;color:#0f2e2a;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:12px;font:14px system-ui,sans-serif}#stbang button{display:block;width:100%;margin-top:8px;padding:9px;border:1px solid #d5ddea;border-radius:9px;background:#f6f8fc;font-size:14px;cursor:pointer}@media print{#stmay,#stbang{display:none!important}}';
+      document.head.appendChild(st);
+      nut = document.createElement('button'); nut.id = 'stmay'; nut.type = 'button'; nut.title = 'Đồng bộ Sổ tay';
+      nut.onclick = function () { if (bang) { bang.remove(); bang = null; return } moBang() };
+      document.body.appendChild(nut);
+    }
+    var cls = hetPhien ? 'do' : (queue.length || loi) ? 'vang' : '';
+    nut.className = cls; nut.textContent = hetPhien ? '!' : (sending ? '⟳' : (queue.length ? '⇡' : '☁'));
+    if (bang) moBang(true);
+  }
+  function moBang(capNhat) {
+    if (!bang) { bang = document.createElement('div'); bang.id = 'stbang'; document.body.appendChild(bang) }
+    var tt = hetPhien ? 'Phiên đăng nhập đã hết. Đăng nhập lại để lưu tiếp (thay đổi trên máy vẫn được giữ).' : queue.length ? ('Còn ' + queue.length + ' thay đổi chưa lưu lên máy chủ.' + (loi ? ' ' + loi + '.' : '')) : (loi || 'Đã đồng bộ với máy chủ.');
+    bang.innerHTML = '<b>Sổ tay</b><div style="margin-top:6px">' + tt + '</div>';
+    var b1 = document.createElement('button'); b1.textContent = hetPhien ? 'Đăng nhập lại' : 'Đồng bộ ngay';
+    b1.onclick = function () { if (hetPhien) { location.reload(); return } hoi(); gui() };
+    var b2 = document.createElement('button'); b2.textContent = 'Đăng xuất';
+    b2.onclick = function () { if (queue.length && !confirm('Còn thay đổi chưa lưu lên máy chủ. Vẫn đăng xuất?')) return; goi('logout').catch(function () {}).then(function () { try { localStorage.removeItem(C.k.tk) } catch (e) {} location.reload() }) };
+    bang.appendChild(b1); bang.appendChild(b2);
+  }
+  addEventListener('DOMContentLoaded', ve);
+  window.__soTay = { db: db, cache: function () { return cache }, queue: function () { return queue }, hoi: hoi, gui: gui };
+}
+
+if (API.indexOf('https://') !== 0) { $('#tai').textContent = 'Sổ tay chưa được cài máy chủ.'; } else mo();
+</script>
+</body>
+</html>
