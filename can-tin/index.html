@@ -294,38 +294,45 @@ function nopDlg(id){const p=id?D.nop[id]:null,U=unpaid(),opts=[...new Set([...(p
   dlg.showModal()}
 
 /* ---------- báo cáo tháng ---------- */
-function bcData(){const days=daysIn(M),rows=days.map(d=>{const c=calc(D.ngay[d]),p=nopOf(d);return{d,c,p,r:D.ngay[d]}});
-  const T={tm:0,qd:0,nh:0,dt:0,chi:0,nop:0,cl:0,np:0,chua:0};rows.forEach(x=>{['tm','qd','nh','dt','chi','nop'].forEach(k=>T[k]+=x.c[k]);if(x.c.cl)T.cl+=x.c.cl;if(!x.p)T.chua+=x.c.nop});
+/* chi Mega căn tin: đọc từ Robot chợ (chỉ đọc), hóa đơn MM Mega Market nhóm Căn tin, theo ngày hóa đơn */
+let MG={};const mgAmt=h=>{const t=+h.tongHD||0,L=h.items||[];if(!L.length)return t;const s=L.reduce((a,x)=>a+(+x.tt||0),0);return t&&Math.abs(s-t)<=5?t:s};
+function mgLoad(t){const o=MG[t]||(MG[t]={by:null,err:'',at:0});if(o.p)return o.p;if(Date.now()-o.at<60000)return Promise.resolve();
+  const e=new Date(+t.slice(0,4),+t.slice(5),0).getDate();
+  return o.p=(async()=>{try{const j=await call('load',{from:t+'-01',to:t+'-'+p2(e)}),by={};
+      ((j.data&&j.data.hoadon)||[]).forEach(h=>{const d=String(h.ngay||'').slice(0,10);if(h.nhom==='CANTIN'&&(h.ncc||'MM')==='MM'&&d.slice(0,7)===t)by[d]=(by[d]||0)+mgAmt(h)});o.by=by;o.err=''}
+    catch(x){o.err=x.message||'lỗi máy chủ'}o.at=Date.now();o.p=null;if(tab==='bc'&&M===t&&loaded)rBc()})()}
+function bcData(){const mg=(MG[M]||{}).by, days=daysIn(M),rows=days.map(d=>{const c=calc(D.ngay[d]),p=nopOf(d);return{d,c,p,r:D.ngay[d],mg:mg?mg[d]||0:0}});
+  const T={tm:0,qd:0,nh:0,dt:0,chi:0,nop:0,cl:0,np:0,chua:0,mg:mg?Object.values(mg).reduce((a,b)=>a+b,0):null};rows.forEach(x=>{['tm','qd','nh','dt','chi','nop'].forEach(k=>T[k]+=x.c[k]);if(x.c.cl)T.cl+=x.c.cl;if(!x.p)T.chua+=x.c.nop});
   const groups={};rows.forEach(x=>{if(x.p){const g=groups[x.p[0]];if(!g)groups[x.p[0]]={first:x.d,id:x.p[0],p:x.p[1]}}});
-  Object.values(groups).forEach(g=>T.np+=+g.p.tien||0);return{rows,T,groups}}
-function rBc(){const {rows,T,groups}=bcData();
+  Object.values(groups).forEach(g=>T.np+=+g.p.tien||0);const all=rows.concat(Object.keys(mg||{}).filter(d=>!D.ngay[d]).map(d=>({d,only:1,mg:mg[d]}))).sort((a,b)=>a.d<b.d?-1:1);return{rows,all,T,groups}}
+function rBc(){mgLoad(M);const {rows,all,T,groups}=bcData(),mo=MG[M]||{};
   let h='<div class="bar">'+mnav()+'<span class="sp"></span><button class="btn" data-a="xlsx">Xuất Excel</button><button class="btn" data-a="print">In báo cáo</button></div>';
-  h+='<div class="kpis"><div class="kpi hi"><span>Doanh thu tháng</span><b>'+fm(T.dt)+'</b><small>'+rows.length+' ngày bán</small></div><div class="kpi"><span>Chi mua hàng</span><b>'+fm(T.chi)+'</b></div><div class="kpi"><span>Tiền mặt phải nộp</span><b>'+fm(T.nop)+'</b><small>tiền NH (CK) '+fm(T.nh)+'</small></div><div class="kpi ok"><span>Đã nộp NH</span><b>'+fm(T.np)+'</b></div><div class="kpi '+(T.chua?'warn':'ok')+'"><span>Chưa nộp</span><b>'+fm(T.chua)+'</b>'+(T.cl?'<small>chênh lệch sổ '+(T.cl<0?'thiếu ':'thừa ')+fm(Math.abs(T.cl))+'</small>':'')+'</div></div>';
-  if(!rows.length){$('#s-bc').innerHTML=h+'<p class="empty">'+mLab(M)+' chưa có số liệu.</p>';return}
+  h+='<div class="kpis"><div class="kpi hi"><span>Doanh thu tháng</span><b>'+fm(T.dt)+'</b><small>'+rows.length+' ngày bán</small></div><div class="kpi"><span>Chi mua hàng</span><b>'+fm(T.chi)+'</b>'+(T.mg!==null?'<small>Mega căn tin '+fm(T.mg)+'</small>':'')+'</div><div class="kpi"><span>Tiền mặt phải nộp</span><b>'+fm(T.nop)+'</b><small>tiền NH (CK) '+fm(T.nh)+'</small></div><div class="kpi ok"><span>Đã nộp NH</span><b>'+fm(T.np)+'</b></div><div class="kpi '+(T.chua?'warn':'ok')+'"><span>Chưa nộp</span><b>'+fm(T.chua)+'</b>'+(T.cl?'<small>chênh lệch sổ '+(T.cl<0?'thiếu ':'thừa ')+fm(Math.abs(T.cl))+'</small>':'')+'</div></div>';
+  if(!all.length){$('#s-bc').innerHTML=h+'<p class="empty">'+mLab(M)+' chưa có số liệu.</p>';return}
   h+='<div class="prt"><b>BÁO CÁO THU CHI CĂN TIN '+mLab(M).toUpperCase()+'</b><div style="text-align:center">In ngày '+dmy(today())+'</div></div>';
-  h+='<div class="tw"><table class="t" id="bct"><thead><tr><th>Ngày</th><th class="r">Tiền mặt đếm</th><th class="r">Quỹ đầu ngày</th><th class="r">Tiền NH (CK)</th><th class="r">Doanh thu</th><th class="r">Chi mua hàng</th><th>Nội dung chi</th><th class="r">Thiếu (−) / thừa</th><th class="r">Tiền mặt phải nộp</th><th class="r">Nộp NH</th><th>Tình trạng</th></tr></thead><tbody>'+
-   rows.map(x=>{const g=x.p&&groups[x.p[0]].first===x.d?groups[x.p[0]]:null;const nd=(x.r.chi||[]).filter(c=>c.t||c.nd).map(c=>esc(c.nd||'')+(c.nd?' ':'')+(x.r.chi.length>1?'('+fm(c.t)+')':'')).join('; ');
-    return '<tr><td class="nw">'+WS[wd(x.d)]+' '+dm(x.d)+'</td><td class="r">'+fm(x.c.tm)+'</td><td class="r">'+fz(x.c.qd)+'</td><td class="r">'+fz(x.c.nh)+'</td><td class="r"><b>'+fm(x.c.dt)+'</b></td><td class="r">'+fz(x.c.chi)+'</td><td>'+nd+'</td><td class="r">'+(x.c.cl?(x.c.cl>0?'+':'−')+fm(Math.abs(x.c.cl)):'')+'</td><td class="r">'+fm(x.c.nop)+'</td><td class="r">'+(g?'<b>'+fm(g.p.tien)+'</b>'+(g.p.cac.length>1?'<br><small class="mut">'+g.p.cac.map(dm).join(', ')+'</small>':''):'')+'</td><td>'+(x.p?'đã nộp '+dm(x.p[1].ngay):'<span class="chip no">chưa nộp</span>')+'</td></tr>'}).join('')+
-   '</tbody><tfoot><tr><td>CỘNG</td><td class="r">'+fm(T.tm)+'</td><td class="r">'+fz(T.qd)+'</td><td class="r">'+fz(T.nh)+'</td><td class="r">'+fm(T.dt)+'</td><td class="r">'+fz(T.chi)+'</td><td></td><td class="r">'+(T.cl?(T.cl>0?'+':'−')+fm(Math.abs(T.cl)):'')+'</td><td class="r">'+fm(T.nop)+'</td><td class="r">'+fm(T.np)+'</td><td>'+(T.chua?'chưa nộp '+fm(T.chua):'')+'</td></tr></tfoot></table></div>'+
-   '<p class="hint">Doanh thu = tiền mặt đếm + tiền NH (khách chuyển khoản) + khoản chi lấy từ tiền bán − quỹ tiền lẻ đầu ngày. Tiền mặt phải nộp = tiền mặt đếm − quỹ để lại.</p>'+
+  h+='<div class="tw"><table class="t" id="bct"><thead><tr><th>Ngày</th><th class="r">Tiền mặt đếm</th><th class="r">Quỹ đầu ngày</th><th class="r">Tiền NH (CK)</th><th class="r">Doanh thu</th><th class="r">Chi mua hàng</th><th>Nội dung chi</th><th class="r">Chi Mega căn tin</th><th class="r">Tiền mặt phải nộp</th><th class="r">Nộp NH</th><th>Tình trạng</th></tr></thead><tbody>'+
+   all.map(x=>{if(x.only)return '<tr><td class="nw">'+WS[wd(x.d)]+' '+dm(x.d)+'</td>'+'<td></td>'.repeat(6)+'<td class="r">'+fm(x.mg)+'</td><td></td><td></td><td class="mut">chưa ghi sổ</td></tr>';const g=x.p&&groups[x.p[0]].first===x.d?groups[x.p[0]]:null;const nd=(x.r.chi||[]).filter(c=>c.t||c.nd).map(c=>esc(c.nd||'')+(c.nd?' ':'')+(x.r.chi.length>1?'('+fm(c.t)+')':'')).join('; ');
+    return '<tr><td class="nw">'+WS[wd(x.d)]+' '+dm(x.d)+'</td><td class="r">'+fm(x.c.tm)+'</td><td class="r">'+fz(x.c.qd)+'</td><td class="r">'+fz(x.c.nh)+'</td><td class="r"><b>'+fm(x.c.dt)+'</b></td><td class="r">'+fz(x.c.chi)+'</td><td>'+nd+'</td><td class="r">'+(T.mg===null?(mo.err?'–':'…'):fz(x.mg))+'</td><td class="r">'+fm(x.c.nop)+'</td><td class="r">'+(g?'<b>'+fm(g.p.tien)+'</b>'+(g.p.cac.length>1?'<br><small class="mut">'+g.p.cac.map(dm).join(', ')+'</small>':''):'')+'</td><td>'+(x.p?'đã nộp '+dm(x.p[1].ngay):'<span class="chip no">chưa nộp</span>')+'</td></tr>'}).join('')+
+   '</tbody><tfoot><tr><td>CỘNG</td><td class="r">'+fm(T.tm)+'</td><td class="r">'+fz(T.qd)+'</td><td class="r">'+fz(T.nh)+'</td><td class="r">'+fm(T.dt)+'</td><td class="r">'+fz(T.chi)+'</td><td></td><td class="r">'+(T.mg===null?(mo.err?'–':'…'):fm(T.mg))+'</td><td class="r">'+fm(T.nop)+'</td><td class="r">'+fm(T.np)+'</td><td>'+(T.chua?'chưa nộp '+fm(T.chua):'')+'</td></tr></tfoot></table></div>'+
+   '<p class="hint">Doanh thu = tiền mặt đếm + tiền NH (khách chuyển khoản) + khoản chi lấy từ tiền bán − quỹ tiền lẻ đầu ngày. Tiền mặt phải nộp = tiền mặt đếm − quỹ để lại. Chi Mega căn tin = hóa đơn MM Mega Market nhóm Căn tin bên Robot chợ, theo ngày hóa đơn; không cộng vào Chi mua hàng.</p>'+(mo.err?'<p class="hint noprint" style="color:var(--bad)">Chưa lấy được số Mega mới nhất từ Robot chợ: '+esc(mo.err)+'</p>':'')+
    '<div class="sig"><div>Người lập<small>(ký, ghi rõ họ tên)</small></div><div>Kế toán<small>(ký, ghi rõ họ tên)</small></div><div>Hiệu trưởng<small>(ký, ghi rõ họ tên)</small></div></div>';
   $('#s-bc').innerHTML=h}
 
 /* ---------- xuất Excel ---------- */
 function loadJs(src){return new Promise((ok,no)=>{if(window.ExcelJS)return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Không tải được thư viện Excel'));document.head.appendChild(s)})}
 async function xlsx(){const b=$('[data-a=xlsx]');b.disabled=true;b.textContent='Đang tạo…';
-  try{await loadJs(EJ_SRC);const {rows,T,groups}=bcData(),wb=new ExcelJS.Workbook(),F='#,##0',bd={top:{style:'thin'},left:{style:'thin'},bottom:{style:'thin'},right:{style:'thin'}};
+  try{await loadJs(EJ_SRC);await mgLoad(M);const {rows,all,T,groups}=bcData(),wb=new ExcelJS.Workbook(),F='#,##0',bd={top:{style:'thin'},left:{style:'thin'},bottom:{style:'thin'},right:{style:'thin'}};
     const head=(ws,r,vals)=>{const row=ws.getRow(r);vals.forEach((v,i)=>{const c=row.getCell(i+1);c.value=v;c.font={bold:true};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF85CED1'}};c.border=bd;c.alignment={vertical:'middle',horizontal:'center',wrapText:true}});row.height=32};
     const put=(ws,r,a)=>{const row=ws.getRow(r);a.forEach((v,i)=>{row.getCell(i+1).value=v==null?null:v})};
     const box=(ws,r,n,bold)=>{const row=ws.getRow(r);for(let i=1;i<=n;i++){const c=row.getCell(i);c.border=bd;if(typeof c.value==='number')c.numFmt=F;if(bold)c.font={bold:true}}};
     /* 1. Báo cáo */
     let ws=wb.addWorksheet('Báo cáo',{views:[{state:'frozen',ySplit:3}]});
     ws.mergeCells('A1:K1');ws.getCell('A1').value='BÁO CÁO THU CHI CĂN TIN '+mLab(M).toUpperCase();ws.getCell('A1').font={bold:true,size:14};ws.getCell('A1').alignment={horizontal:'center'};
-    head(ws,3,['Ngày','Tiền mặt đếm','Quỹ đầu ngày','Tiền NH (CK)','Doanh thu','Chi mua hàng','Nội dung chi','Thiếu (−) / thừa','Tiền mặt phải nộp','Nộp NH','Tình trạng']);
-    let r=4;rows.forEach(x=>{const g=x.p&&groups[x.p[0]].first===x.d?groups[x.p[0]]:null;
-      put(ws,r,[dmy(x.d),x.c.tm,x.c.qd||null,x.c.nh||null,x.c.dt,x.c.chi||null,(x.r.chi||[]).filter(c=>c.t||c.nd).map(c=>(c.nd||'')+(x.r.chi.length>1?' ('+fm(c.t)+')':'')).join('; '),x.c.cl||null,x.c.nop,g?+g.p.tien:null,x.p?'đã nộp '+dm(x.p[1].ngay)+(g&&g.p.cac.length>1?' (gộp '+g.p.cac.map(dm).join(', ')+')':''):'chưa nộp']);box(ws,r,11);r++});
-    put(ws,r,['CỘNG',T.tm,T.qd||null,T.nh||null,T.dt,T.chi||null,'',T.cl||null,T.nop,T.np,T.chua?'chưa nộp '+fm(T.chua):'']);box(ws,r,11,true);
-    put(ws,r+2,['Doanh thu = tiền mặt đếm + tiền NH + khoản chi lấy từ tiền bán − quỹ đầu ngày. Tiền mặt phải nộp = tiền mặt đếm − quỹ để lại.']);ws.getRow(r+2).font={italic:true,size:10};
+    head(ws,3,['Ngày','Tiền mặt đếm','Quỹ đầu ngày','Tiền NH (CK)','Doanh thu','Chi mua hàng','Nội dung chi','Chi Mega căn tin','Tiền mặt phải nộp','Nộp NH','Tình trạng']);
+    let r=4;all.forEach(x=>{if(x.only){put(ws,r,[dmy(x.d),null,null,null,null,null,null,x.mg,null,null,'chưa ghi sổ']);box(ws,r,11);r++;return}const g=x.p&&groups[x.p[0]].first===x.d?groups[x.p[0]]:null;
+      put(ws,r,[dmy(x.d),x.c.tm,x.c.qd||null,x.c.nh||null,x.c.dt,x.c.chi||null,(x.r.chi||[]).filter(c=>c.t||c.nd).map(c=>(c.nd||'')+(x.r.chi.length>1?' ('+fm(c.t)+')':'')).join('; '),T.mg===null?null:x.mg||null,x.c.nop,g?+g.p.tien:null,x.p?'đã nộp '+dm(x.p[1].ngay)+(g&&g.p.cac.length>1?' (gộp '+g.p.cac.map(dm).join(', ')+')':''):'chưa nộp']);box(ws,r,11);r++});
+    put(ws,r,['CỘNG',T.tm,T.qd||null,T.nh||null,T.dt,T.chi||null,'',T.mg,T.nop,T.np,T.chua?'chưa nộp '+fm(T.chua):'']);box(ws,r,11,true);
+    put(ws,r+2,['Doanh thu = tiền mặt đếm + tiền NH + khoản chi lấy từ tiền bán − quỹ đầu ngày. Tiền mặt phải nộp = tiền mặt đếm − quỹ để lại. Chi Mega căn tin lấy từ Robot chợ theo ngày hóa đơn, không cộng vào Chi mua hàng.'+(T.mg===null?' (Chưa lấy được số Mega.)':'')]);ws.getRow(r+2).font={italic:true,size:10};
     [12,14,13,13,14,13,34,13,15,14,26].forEach((w,i)=>ws.getColumn(i+1).width=w);
     /* 2. Bảng kê tiền */
     ws=wb.addWorksheet('Bảng kê tiền',{views:[{state:'frozen',xSplit:1,ySplit:2}]});
