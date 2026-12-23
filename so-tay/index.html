@@ -36,7 +36,7 @@ button:disabled{opacity:.6}
 <script>
 /* Trang này chỉ là cửa đăng nhập. Giao diện và dữ liệu Sổ tay nằm trong Google Drive/Sheets
    của chủ ứng dụng, chỉ gửi về sau khi đăng nhập đúng mật khẩu. */
-var API = "__API_URL__";
+var API = "https://script.google.com/macros/s/AKfycbwpV7HNYEfKf21QwYsoS6cTW5nNmStb-dODBYmio9QbiSsvrndvxLU8iWf3YWDITqkpvg/exec";
 var K = { tk: 'sotay-token', ui: 'sotay-ui', ver: 'sotay-ui-ver' };
 var LS = { g: function (k) { try { return localStorage.getItem(k) } catch (e) { return null } }, s: function (k, v) { try { localStorage.setItem(k, v) } catch (e) {} }, d: function (k) { try { localStorage.removeItem(k) } catch (e) {} } };
 var $ = function (s) { return document.querySelector(s) };
