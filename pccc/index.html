@@ -99,6 +99,7 @@ dialog form{padding:18px 20px}
  <section class="sec" id="s-nk"></section>
 </main>
 <dialog id="dlg"><form method="dialog" id="dlgf"></form></dialog>
+<input type="file" id="ptf" accept=".xlsx" hidden>
 <div id="toast" hidden></div>
 <script>
 const API='https://script.google.com/macros/s/AKfycbybjcT0-eqKTicyagATE_QD_wx4zZ4ADIB8QXM97Ap403zzlxUT6tpNFbyv-yCWA166Jw/exec';
@@ -259,7 +260,7 @@ function lnk(s){s=String(s||'');return isUrl(s)?'<a class="lk" href="'+esc(s.tri
 function rPt(){const f=F.pt,q=nrm(f.q),s=stats();
   const L=sorted(D.pt,(a,b)=>(a.vt||'').localeCompare(b.vt||'','vi')||(a.loai||'').localeCompare(b.loai||'','vi')).filter(([,p])=>{const w=ptWarn(p);return(!q||nrm(p.loai+' '+p.vt+' '+p.gc).includes(q))&&(f.st===''||(f.st==='late'?w&&w.k===2:f.st==='soon'?w&&w.k===1:true))});
   let h=prt('SỔ THEO DÕI PHƯƠNG TIỆN PCCC')+'<div class="kpis"><div class="kpi"><span>Tổng số phương tiện</span><b>'+s.pt+'</b><small>'+s.pr+' dòng</small></div><div class="kpi '+(s.plate?'bad':'ok')+'"><span>Quá hạn / hỏng</span><b>'+s.plate+'</b></div><div class="kpi '+(s.psoon?'wn':'ok')+'"><span>Đến hạn trong '+SOON+' ngày</span><b>'+s.psoon+'</b></div></div>'+
-   '<div class="bar"><input type="search" data-fq="pt" placeholder="Tìm loại, vị trí…" value="'+esc(f.q)+'"><select data-fs="pt">'+opts([['','Tất cả'],['late','Quá hạn / hỏng'],['soon','Sắp đến hạn']],f.st)+'</select><span class="sp"></span>'+tools('addpt')+'</div>';
+   '<div class="bar"><input type="search" data-fq="pt" placeholder="Tìm loại, vị trí…" value="'+esc(f.q)+'"><select data-fs="pt">'+opts([['','Tất cả'],['late','Quá hạn / hỏng'],['soon','Sắp đến hạn']],f.st)+'</select><span class="sp"></span><button class="btn" type="button" data-a="ptimp" title="Nhập sổ phương tiện từ file Excel (.xlsx), cùng cột với file Xuất Excel">Nhập Excel</button>'+tools('addpt')+'</div>';
   h+='<div class="tw"><table class="t"><thead><tr><th class="c">STT</th><th>Loại phương tiện</th><th class="c">SL</th><th>Vị trí</th><th>Kiểm tra gần nhất</th><th>Kiểm tra tiếp</th><th>Hạn nạp / bảo dưỡng</th><th class="c">Tình trạng</th><th>Ghi chú</th><th class="noprint"></th></tr></thead><tbody>'+
    (L.map(([id,p],i)=>{const w=ptWarn(p),nx=ptNext(p);return '<tr class="k" data-open="'+id+'"><td class="c">'+(i+1)+'</td><td class="nd">'+esc(p.loai)+alTag(w)+'</td><td class="c">'+esc(p.sl||'')+'</td><td>'+esc(p.vt)+'</td><td class="nw">'+dmy(p.kt)+'</td><td class="nw">'+dmy(nx)+(p.ck?'<small>mỗi '+esc(p.ck)+' tháng</small>':'')+'</td><td class="nw">'+dmy(p.nap)+'</td><td class="c nw">'+esc(PT_TT[p.tt||0])+'</td><td class="gc">'+esc(p.gc)+'</td><td class="noprint"><button type="button" class="btn sm" data-ktnay="'+id+'" title="Ghi ngày kiểm tra là hôm nay">Đã kiểm tra hôm nay</button></td></tr>'}).join('')||'<tr><td colspan="10" class="empty">'+(Object.keys(D.pt).length?'Không có phương tiện nào khớp':'Chưa có phương tiện nào. Bấm “+ Thêm” để ghi bình chữa cháy, đèn sự cố, đèn thoát nạn…')+'</td></tr>')+'</tbody></table></div>';
   $('#s-pt').innerHTML=h}
@@ -306,10 +307,57 @@ async function xlsx(){try{await loadEJ()}catch(e){toast(e.message);return}
   const vr=[];Object.keys(NHOM).forEach(g=>{const r=[g+'. '+NHOM[g]];r.g=1;vr.push(r);sorted(D.vl).filter(([,v])=>v.g===g).forEach(([,v],i)=>vr.push([i+1,v.nd,ST_VL[v.st],v.ng,dmy(v.han),v.gc]))});
   sheet('Việc cần làm','DANH MỤC VIỆC CẦN LÀM VỀ PCCC',['STT','Nội dung','Trạng thái','Người phụ trách','Hạn','Ghi chú'],vr,[6,60,12,20,12,36]);
   sheet('Hồ sơ PCCC','DANH MỤC HỒ SƠ QUẢN LÝ PCCC',['STT','Hồ sơ','Mẫu','Trạng thái','Ngày lập / cập nhật','Nơi lưu / link','Ghi chú'],sorted(D.hs).map(([,x],i)=>[i+1,x.ten,x.mau,ST_HS[x.st],dmy(x.ngay),x.noi,x.gc]),[6,58,8,16,14,40,30]);
-  sheet('Phương tiện','SỔ THEO DÕI PHƯƠNG TIỆN PCCC',['STT','Loại phương tiện','Số lượng','Vị trí','Kiểm tra gần nhất','Kiểm tra tiếp','Hạn nạp / bảo dưỡng','Tình trạng','Cảnh báo','Ghi chú'],
-    sorted(D.pt,(a,b)=>(a.vt||'').localeCompare(b.vt||'','vi')).map(([,p],i)=>{const w=ptWarn(p);return[i+1,p.loai,+p.sl||'',p.vt,dmy(p.kt),dmy(ptNext(p)),dmy(p.nap),PT_TT[p.tt||0],w?(w.k===2?'Quá hạn':'Sắp đến hạn')+' · '+w.t:'',p.gc]}),[6,32,9,26,14,14,16,13,22,28]);
+  sheet('Phương tiện','SỔ THEO DÕI PHƯƠNG TIỆN PCCC',['STT','Loại phương tiện','Số lượng','Vị trí','Kiểm tra gần nhất','Chu kỳ kiểm tra (tháng)','Kiểm tra tiếp','Hạn nạp / bảo dưỡng','Tình trạng','Cảnh báo','Ghi chú'],
+    sorted(D.pt,(a,b)=>(a.vt||'').localeCompare(b.vt||'','vi')).map(([,p],i)=>{const w=ptWarn(p);return[i+1,p.loai,+p.sl||'',p.vt,dmy(p.kt),+p.ck||'',dmy(ptNext(p)),dmy(p.nap),PT_TT[p.tt||0],w?(w.k===2?'Quá hạn':'Sắp đến hạn')+' · '+w.t:'',p.gc]}),[6,32,9,26,14,12,14,16,13,22,28]);
   sheet('Nhật ký','NHẬT KÝ KIỂM TRA, BẢO DƯỠNG, HUẤN LUYỆN PCCC',['Ngày','Loại','Nội dung','Người thực hiện','Kết quả','Biên bản / link','Ghi chú'],sorted(D.nk,(a,b)=>(b.ngay||'').localeCompare(a.ngay||'')).map(([,x])=>[dmy(x.ngay),x.loai,x.nd,x.ng,x.kq,x.noi,x.gc]),[12,26,44,22,24,36,28]);
   const buf=await wb.xlsx.writeBuffer(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download='PCCC_'+today()+'.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+
+/* ---------- nhập sổ phương tiện từ Excel ---------- */
+const IMP_COL={loai:/^(loai|ten)( phuong tien| thiet bi)?|phuong tien|thiet bi/,sl:/^(so luong|sl)$/,vt:/vi tri/,kt:/kiem tra gan nhat|ngay kiem tra|lan kiem tra/,ck:/chu ky/,nx:/kiem tra tiep|kiem tra lai/,nap:/han nap|bao duong|ngay nap/,tt:/tinh trang/,gc:/ghi chu/};
+const isD=v=>Object.prototype.toString.call(v)==='[object Date]';
+function cellV(c){let v=c&&c.value;if(v&&typeof v==='object'&&!isD(v)){if(v.richText)v=v.richText.map(t=>t.text).join('');else if('result' in v)v=v.result;else if(v.text)v=v.text;else v=''}return v==null?'':v}
+const okYMD=(y,m,d)=>{const t=new Date(Date.UTC(+y,+m-1,+d));return +y>1990&&+y<2200&&t.getUTCMonth()===+m-1&&t.getUTCDate()===+d?y+'-'+p2(+m)+'-'+p2(+d):null};
+function impDate(v){if(v===''||v==null)return '';if(isD(v))return isNaN(v)?null:v.getUTCFullYear()+'-'+p2(v.getUTCMonth()+1)+'-'+p2(v.getUTCDate());
+  if(typeof v==='number'&&v>20000&&v<80000){const t=new Date(Date.UTC(1899,11,30)+Math.round(v)*864e5);return t.getUTCFullYear()+'-'+p2(t.getUTCMonth()+1)+'-'+p2(t.getUTCDate())}
+  const s=String(v).trim();let m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/);if(m){const y=m[3].length===2?'20'+m[3]:m[3];return okYMD(y,m[2],m[1])}
+  m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return okYMD(m[1],m[2],m[3]);return null}
+function impTT(v){const t=nrm(v);if(!t)return 0;if(/hong/.test(t))return 2;if(/sua|nap|thay|can/.test(t))return 1;return 0}
+function mDiff(a,b){if(!a||!b)return '';const n=(+b.slice(0,4)-+a.slice(0,4))*12+(+b.slice(5,7)-+a.slice(5,7));return n>0?String(n):''}
+function impRead(ws){let hr=0,map=null;
+  for(let r=1;r<=Math.min(ws.rowCount,15)&&!map;r++){const m={};ws.getRow(r).eachCell({includeEmpty:false},(c,ci)=>{const t=nrm(cellV(c)).replace(/\s+/g,' ').trim();if(!t)return;
+      for(const k in IMP_COL){if(m[k])continue;if(k==='loai'&&/^stt$/.test(t))continue;if(IMP_COL[k].test(t)&&!(k==='loai'&&/so luong|vi tri|tinh trang|kiem tra|han nap/.test(t))){m[k]=ci;break}}});
+    if(m.loai&&(m.vt||m.sl||m.kt||m.nap)){map=m;hr=r}}
+  if(!map)return null;const L=[];
+  for(let r=hr+1;r<=ws.rowCount;r++){const row=ws.getRow(r),g=k=>map[k]?cellV(row.getCell(map[k])):'';const loai=String(g('loai')).replace(/\s+/g,' ').trim();if(!loai)continue;
+    const kt=impDate(g('kt')),nap=impDate(g('nap')),nx=impDate(g('nx')),bad=[];if(kt===null)bad.push('ngày kiểm tra');if(nap===null)bad.push('hạn nạp');
+    let ck=String(g('ck')).replace(/[^\d]/g,'');if(!ck&&kt&&nx)ck=mDiff(kt,nx);
+    L.push({r,bad,d:{loai,sl:String(g('sl')).replace(/[^\d]/g,''),vt:String(g('vt')).replace(/\s+/g,' ').trim(),kt:kt||'',ck,nap:nap||'',tt:impTT(g('tt')),gc:String(g('gc')).trim()}})}
+  return L}
+let IMP=null;
+const impKey=p=>nrm(p.loai)+'|'+nrm(p.vt);
+$('#ptf').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
+  if(!/\.xlsx$/i.test(f.name)){toast('Chỉ nhận file .xlsx (mở file trong Excel, Lưu thành .xlsx)');return}
+  try{await loadEJ()}catch(err){toast(err.message);return}
+  let L=null;try{const wb=new ExcelJS.Workbook();await wb.xlsx.load(await f.arrayBuffer());
+    const wss=[wb.getWorksheet('Phương tiện')].concat(wb.worksheets).filter(Boolean);for(const ws of wss){L=impRead(ws);if(L)break}}
+  catch(err){toast('Không đọc được file: '+err.message);return}
+  if(!L){toast('Không thấy cột "Loại phương tiện" trong file');return}
+  if(!L.length){toast('File không có dòng phương tiện nào');return}
+  const have={};Object.entries(D.pt).forEach(([id,p])=>{(have[impKey(p)]=have[impKey(p)]||[]).push(id)});
+  let nNew=0,nUpd=0;L.forEach(x=>{const k=impKey(x.d);if(have[k]&&have[k].length){x.id=have[k].shift();nUpd++}else nNew++});
+  const nOld=Object.values(have).reduce((s,a)=>s+a.length,0);
+  IMP={L,name:f.name};
+  $('#dlgf').innerHTML='<h2>Nhập sổ phương tiện từ Excel</h2><p style="margin:0 0 8px;font-size:13.5px">'+esc(f.name)+': <b>'+L.length+'</b> dòng · <b>'+nUpd+'</b> dòng cập nhật (trùng loại và vị trí) · <b>'+nNew+'</b> dòng mới.</p>'+
+   (L.some(x=>x.bad.length)?'<div class="warnbox">Có '+L.filter(x=>x.bad.length).length+' dòng ngày viết không đọc được, ô đó sẽ để trống (dòng '+L.filter(x=>x.bad.length).slice(0,6).map(x=>x.r).join(', ')+'…). Ngày nên ghi dạng 25/12/2026.</div>':'')+
+   '<div class="tw" style="max-height:44vh"><table class="t"><thead><tr><th>Dòng</th><th>Loại phương tiện</th><th class="c">SL</th><th>Vị trí</th><th>Kiểm tra gần nhất</th><th class="c">Chu kỳ</th><th>Hạn nạp</th><th>Tình trạng</th><th></th></tr></thead><tbody>'+
+   L.map(x=>'<tr><td class="c">'+x.r+'</td><td>'+esc(x.d.loai)+'</td><td class="c">'+esc(x.d.sl)+'</td><td>'+esc(x.d.vt)+'</td><td class="nw">'+dmy(x.d.kt)+'</td><td class="c">'+esc(x.d.ck)+'</td><td class="nw">'+dmy(x.d.nap)+'</td><td class="nw">'+PT_TT[x.d.tt]+'</td><td class="nw"><span class="al '+(x.id?'soon':'okk')+'">'+(x.id?'cập nhật':'mới')+'</span></td></tr>').join('')+'</tbody></table></div>'+
+   (nOld?'<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13.5px;font-weight:600"><input type="checkbox" id="impdel" style="width:17px;height:17px"> Xóa '+nOld+' dòng đang có trong sổ mà file không có (thay toàn bộ sổ bằng file)</label>':'')+
+   '<div class="dbar"><span class="sp"></span><button type="button" class="btn" data-a="dlgx">Hủy</button><button type="button" class="btn pri" data-a="impok">Nhập '+L.length+' dòng</button></div>';
+  DLG=null;dlg.showModal()});
+function impApply(){if(!IMP)return;const ids=[],keep=new Set();let o=Object.values(D.pt).reduce((m,x)=>Math.max(m,+x.o||0),0);
+  IMP.L.forEach(x=>{const id=x.id||uid('p-');if(x.id)D.pt[id]=Object.assign({},D.pt[id],x.d);else D.pt[id]=Object.assign({o:++o},x.d);ids.push(id);keep.add(id)});
+  const del=$('#impdel')&&$('#impdel').checked?Object.keys(D.pt).filter(id=>!keep.has(id)):[];del.forEach(id=>{delete D.pt[id];ids.push(id)});
+  const n=IMP.L.length;IMP=null;dlg.close();save(ids,'Đã nhập '+n+' dòng'+(del.length?', xóa '+del.length+' dòng cũ':''));render()}
 
 /* ---------- thao tác ---------- */
 document.addEventListener('click',async e=>{
@@ -317,6 +365,8 @@ document.addEventListener('click',async e=>{
   if(b){const a=b.dataset.a;
     if(a==='print'){window.print();return}
     if(a==='xlsx'){b.disabled=true;try{await xlsx()}finally{b.disabled=false}return}
+    if(a==='ptimp'){$('#ptf').value='';$('#ptf').click();return}
+    if(a==='impok'){impApply();return}
     if(a==='addvl'||a==='addhs'||a==='addpt'||a==='addnk'){openEd(null,a.slice(3));return}
     if(a==='dlgx'){dlg.close();return}
     if(a==='dlgdel'&&DLG){const {id,kind}=DLG,old=D[kind][id];if(!confirm('Xóa dòng này?'))return;delete D[kind][id];dlg.close();save([id]);render();toast('Đã xóa','Hoàn tác',()=>{D[kind][id]=old;save([id]);render()});return}
