@@ -1,0 +1,43 @@
+/* ---------------- PCCC – theo dõi phòng cháy chữa cháy (dùng cho trang pccc/) ----------------
+ * Dữ liệu lưu ở trang tính "PCCC" (tự tạo). Mỗi dòng: id | loai | json | nguoi | luc.
+ * Ai dùng được: quản trị, hoặc tài khoản được tích ít nhất một mục "PCCC" trong
+ * Thiết lập → Tài khoản & phân quyền.
+ */
+const PC_H = ['id', 'loai', 'json', 'nguoi', 'luc'];
+function pcSh_() {
+  const ss = ss_(); let sh = ss.getSheetByName('PCCC');
+  if (!sh) { sh = ss.insertSheet('PCCC'); sh.getRange(1, 1, 1, PC_H.length).setValues([PC_H]).setFontWeight('bold').setBackground('#f2b705'); sh.setFrozenRows(1); sh.getRange(1, 1, sh.getMaxRows(), 3).setNumberFormat('@'); }
+  return sh;
+}
+function pcCan_(me, admin) { if (admin) return true; const M = pqMuc_(me.user); return !!(M && M.some(function (x) { return String(x).indexOf('pc:') === 0; })); }
+function pcAll_() { const sh = pcSh_(), last = sh.getLastRow(); if (last < 2) return []; return sh.getRange(2, 1, last - 1, 5).getValues(); }
+function pccc_(q, me, admin) {
+  if (!pcCan_(me, admin)) return { ok: false, loi: 'Tài khoản này chưa được cấp quyền phần PCCC' };
+  if (q.action === 'pcccLoad') {
+    return { ok: true, v: 1, list: pcAll_().filter(function (r) { return r[0]; }).map(function (r) { let d = null; try { d = JSON.parse(r[2]); } catch (e) {} return { id: String(r[0]), loai: String(r[1]), d: d, nguoi: String(r[3] || ''), luc: r[4] instanceof Date ? r[4].getTime() : r[4] }; }) };
+  }
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = pcSh_(), V = pcAll_(), pos = {};
+    V.forEach(function (r, i) { if (r[0]) pos[String(r[0])] = i + 2; });
+    const who = me.ten || me.user, now = new Date();
+    if (q.action === 'pcccPut') {
+      const add = [];
+      (q.items || []).forEach(function (it) {
+        const id = String(it.id || ''); if (!id) return;
+        const row = [id, String(it.loai || ''), JSON.stringify(it.d || {}), who, now];
+        if (pos[id] > 0) sh.getRange(pos[id], 1, 1, 5).setValues([row]);
+        else if (pos[id] === -1) { add.forEach(function (a, k) { if (a[0] === id) add[k] = row; }); }
+        else { add.push(row); pos[id] = -1; }
+      });
+      if (add.length) { const r0 = sh.getLastRow() + 1; sh.getRange(r0, 1, add.length, 3).setNumberFormat('@'); sh.getRange(r0, 1, add.length, 5).setValues(add); }
+      return { ok: true, n: (q.items || []).length };
+    }
+    if (q.action === 'pcccDel') {
+      const rs = (q.ids || []).map(function (id) { return pos[String(id)]; }).filter(function (x) { return x > 0; }).sort(function (a, b) { return b - a; });
+      rs.forEach(function (r) { sh.deleteRow(r); });
+      return { ok: true, n: rs.length };
+    }
+    return { ok: false, loi: 'Thao tác không hợp lệ' };
+  } finally { lock.releaseLock(); }
+}

@@ -208,7 +208,7 @@ body{font-family:"Be Vietnam Pro",system-ui,sans-serif}
 .sb .foot{border-top-color:rgba(255,255,255,.12)}.sb .av{background:var(--gold);color:var(--nv2)}.sb .who span{color:rgba(255,255,255,.62)}
 .tb{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:0;box-shadow:inset 0 -3px 0 var(--gold),0 2px 10px rgba(12,48,110,.06)}
 .tb h1{color:var(--nv);font-size:20px}
-.tag.kt,.tag.cho,.tag.vay{background:#fff6d6;color:var(--nv)}.tag.vp{background:var(--nv);color:#fff}
+.tag.kt,.tag.cho,.tag.vay{background:#fff6d6;color:var(--nv)}.tag.pc{background:#fde2e4;color:#c8102e;border:0}.tag.vp{background:var(--nv);color:#fff}
 .card{border-radius:14px;box-shadow:0 1px 2px rgba(12,48,110,.04),0 6px 18px -10px rgba(12,48,110,.18)}
 .pq>.card:first-child{border-top:3px solid var(--nv)}.pq>.card:last-child{border-top:3px solid var(--gold)}
 .ed h2{color:var(--nv)}
@@ -272,6 +272,14 @@ body{font-family:"Be Vietnam Pro",system-ui,sans-serif}
         <button class="it" data-go="ct:np" data-ic="bank">Nộp ngân hàng</button>
         <button class="it" data-go="ct:bc" data-ic="chart">Báo cáo căn tin</button>
       </div>
+      <button class="sec" data-sec="pc"><span>PCCC</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div class="grp">
+        <button class="it" data-go="pc:tq" data-ic="fire">Tổng quan PCCC</button>
+        <button class="it" data-go="pc:vl" data-ic="chk">Việc cần làm</button>
+        <button class="it" data-go="pc:hs" data-ic="doc">Hồ sơ PCCC</button>
+        <button class="it" data-go="pc:pt" data-ic="ext">Phương tiện PCCC</button>
+        <button class="it" data-go="pc:nk" data-ic="cal">Nhật ký kiểm tra</button>
+      </div>
       <button class="sec" data-sec="tl" id="secTl"><span>THIẾT LẬP</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
       <div class="grp">
         <button class="it" data-go="vp:set" data-ic="usr" id="nvVp" hidden>Tài khoản &amp; phân quyền</button>
@@ -293,9 +301,9 @@ body{font-family:"Be Vietnam Pro",system-ui,sans-serif}
 <script>
 const CHO_API='https://script.google.com/macros/s/AKfycbybjcT0-eqKTicyagATE_QD_wx4zZ4ADIB8QXM97Ap403zzlxUT6tpNFbyv-yCWA166Jw/exec';
 const KT_API='https://script.google.com/macros/s/AKfycbxhRapjPrrEqfirtZ-3XMtkDzWgQZdJeACeUFebyjxpY9jMTqgjBnrpWzQd0v2ffDWR/exec';
-const VAY_URL='./vay/',CT_URL='./can-tin/',CHO_URL='../nhap-hang/',KT_URL='../robot-ke-toan/',KT_FULL='https://kingivarr80-tech.github.io/robot-ke-toan/';
+const VAY_URL='./vay/',CT_URL='./can-tin/',PC_URL='./pccc/',CHO_URL='../nhap-hang/',KT_URL='../robot-ke-toan/',KT_FULL='https://kingivarr80-tech.github.io/robot-ke-toan/';
 const $=s=>document.querySelector(s),LS={g:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},r:k=>{try{localStorage.removeItem(k)}catch(e){}}};
-const NAMES={'cho:tq':'Trang chủ','cho:hd':'Hóa đơn','cho:mh':'Theo mặt hàng','cho:bth':'Bảng tổng hợp','cho:dc':'Đối chiếu','cho:bc':'Báo cáo chi phí tháng','cho:bg':'Bảng giá & so sánh','cho:dm':'Danh mục hàng','cho:th':'Tháng','cho:tk':'Tài khoản chợ','kt:list':'Phiếu trình','kt:new':'Tạo phiếu trình','kt:report':'Báo cáo','kt:archive':'Lưu trữ','kt:settings':'Cài đặt Kế toán','vp:set':'Tài khoản & phân quyền','vay:ds':'Tổng hợp khoản vay','vay:lt':'Lịch trả lãi tháng','vay:nk':'Nhật ký nhận / trả','vay:vh':'Vay hộ','vay:bc':'Báo cáo vay theo tháng','ct:ng':'Sổ thu chi căn tin theo ngày','ct:np':'Căn tin · Nộp ngân hàng','ct:bc':'Báo cáo thu chi căn tin'};
+const NAMES={'cho:tq':'Trang chủ','cho:hd':'Hóa đơn','cho:mh':'Theo mặt hàng','cho:bth':'Bảng tổng hợp','cho:dc':'Đối chiếu','cho:bc':'Báo cáo chi phí tháng','cho:bg':'Bảng giá & so sánh','cho:dm':'Danh mục hàng','cho:th':'Tháng','cho:tk':'Tài khoản chợ','kt:list':'Phiếu trình','kt:new':'Tạo phiếu trình','kt:report':'Báo cáo','kt:archive':'Lưu trữ','kt:settings':'Cài đặt Kế toán','vp:set':'Tài khoản & phân quyền','vay:ds':'Tổng hợp khoản vay','vay:lt':'Lịch trả lãi tháng','vay:nk':'Nhật ký nhận / trả','vay:vh':'Vay hộ','vay:bc':'Báo cáo vay theo tháng','ct:ng':'Sổ thu chi căn tin theo ngày','ct:np':'Căn tin · Nộp ngân hàng','ct:bc':'Báo cáo thu chi căn tin','pc:tq':'Tổng quan PCCC','pc:vl':'PCCC · Việc cần làm','pc:hs':'Hồ sơ PCCC','pc:pt':'Sổ theo dõi phương tiện PCCC','pc:nk':'Nhật ký kiểm tra, huấn luyện PCCC'};
 let me=null,cur='cho:tq',F={},LOGX=0,KTX=0,Q=null,ADMIN=false,PQU=null,HASKT=false,PQP=null;
 try{Q=JSON.parse(LS.g('vp-q')||'null')}catch(e){}
 const api=(action,o)=>fetch(CHO_API,{method:'POST',body:JSON.stringify(Object.assign({action:action,token:LS.g('nh-token')},o||{}))}).then(r=>r.json());
@@ -330,20 +338,20 @@ async function start(){
   const KT0=!!LS.g('tk_token')||!!(me&&me.kt);ADMIN=!!(me&&me.vaiTro==='admin');if(ADMIN)Q=null;
   const pqp=PQP||api('pq');PQP=null;const h=location.hash.slice(1);
   const run=()=>{HASKT=KT0||ADMIN||!!(Q&&Q.some(x=>String(x).indexOf('kt:')===0));applyQ();
-    if(ITEMS.some(i=>i.startsWith('cho:')&&can(i)))mk('cho',CHO_URL+'?embed=1&v='+Date.now());if(HASKT&&ITEMS.some(i=>i.startsWith('kt:')&&can(i)))mk('kt',KT_URL+'?embed=1&v='+Date.now());if(ITEMS.some(i=>i.startsWith('vay:')&&can(i)))mk('vay',VAY_URL+'?embed=1&v='+Date.now());if(ITEMS.some(i=>i.startsWith('ct:')&&can(i)))mk('ct',CT_URL+'?embed=1&v='+Date.now())};
+    if(ITEMS.some(i=>i.startsWith('cho:')&&can(i)))mk('cho',CHO_URL+'?embed=1&v='+Date.now());if(HASKT&&ITEMS.some(i=>i.startsWith('kt:')&&can(i)))mk('kt',KT_URL+'?embed=1&v='+Date.now());if(ITEMS.some(i=>i.startsWith('vay:')&&can(i)))mk('vay',VAY_URL+'?embed=1&v='+Date.now());if(ITEMS.some(i=>i.startsWith('ct:')&&can(i)))mk('ct',CT_URL+'?embed=1&v='+Date.now());if(ITEMS.some(i=>i.startsWith('pc:')&&can(i)))mk('pc',PC_URL+'?embed=1&v='+Date.now())};
   let shown=false;if(ADMIN||LS.g('vp-q')!==null){run();go(NAMES[h]?h:'cho:tq');shown=true}
   try{const j=await pqp;if(j&&j.ok){Q=j.muc||null;ADMIN=!!j.admin;PQU=j.users||null;LS.s('vp-q',JSON.stringify(Q))}else if(j&&j.loi==='het_phien'){logout();return}}catch(e){}
   run();if(!shown)go(NAMES[h]?h:'cho:tq');else if(!can(cur))go(firstOk());
   setInterval(tick,700);badge();setInterval(badge,60000);
 }
 /* ---- phân quyền từng mục ---- */
-const ITEMS=['kt:list','kt:new','kt:report','kt:archive','cho:tq','cho:hd','cho:mh','cho:bth','cho:dc','cho:bc','cho:bg','cho:dm','cho:th','vay:ds','vay:lt','vay:nk','vay:vh','vay:bc','ct:ng','ct:np','ct:bc'];
-const OPT=i=>i.startsWith('vay:')||i.startsWith('ct:');
+const ITEMS=['kt:list','kt:new','kt:report','kt:archive','cho:tq','cho:hd','cho:mh','cho:bth','cho:dc','cho:bc','cho:bg','cho:dm','cho:th','vay:ds','vay:lt','vay:nk','vay:vh','vay:bc','ct:ng','ct:np','ct:bc','pc:tq','pc:vl','pc:hs','pc:pt','pc:nk'];
+const OPT=i=>i.startsWith('vay:')||i.startsWith('ct:')||i.startsWith('pc:');
 function can(id){if(id==='vp:set')return ADMIN;if(OPT(id))return ADMIN||!!(Q&&Q.indexOf(id)>=0);if(id.startsWith('kt:')&&!HASKT)return false;if(id==='kt:settings'||id==='cho:tk')return true;return ADMIN||!Q||Q.indexOf(id)>=0||(id==='cho:bc'&&Q.indexOf('cho:tq')>=0)}
 function firstOk(){return ITEMS.find(can)||'vp:set'}
 function applyQ(){document.querySelectorAll('[data-go]').forEach(b=>{const id=b.dataset.go;if(id==='kt:settings'||id==='cho:tk')return;b.hidden=!can(id)});secVis()}
 function secVis(){document.querySelectorAll('.sec').forEach(sc=>{const g=sc.nextElementSibling;sc.hidden=!g||![...g.querySelectorAll('.it')].some(x=>!x.hidden)})}
-function mk(k,src){if(F[k])return;const f=document.createElement('iframe');f.title=k==='kt'?'Robot Kế toán':k==='vay'?'Theo dõi lãi vay':k==='ct'?'Thu chi căn tin':'Robot chợ';f.src=src;f.hidden=true;$('#fr').appendChild(f);F[k]=f}
+function mk(k,src){if(F[k])return;const f=document.createElement('iframe');f.title=k==='kt'?'Robot Kế toán':k==='vay'?'Theo dõi lãi vay':k==='ct'?'Thu chi căn tin':k==='pc'?'Phòng cháy chữa cháy':'Robot chợ';f.src=src;f.hidden=true;$('#fr').appendChild(f);F[k]=f}
 function logout(){const t=LS.g('tk_token');if(t){try{fetch(KT_API,{method:'POST',body:JSON.stringify({fn:'dangXuat',args:[t]})})}catch(e){}}
   ['nh-token','nh-me','nh-kt','tk_token','vp-q','vp-ktfail','vp-lgt'].forEach(LS.r);location.hash='';location.reload()}
 
@@ -351,12 +359,12 @@ function logout(){const t=LS.g('tk_token');if(t){try{fetch(KT_API,{method:'POST'
 function doc(k){try{return F[k]&&F[k].contentDocument}catch(e){return null}}
 function go(id,tries){if(!can(id))id=firstOk();cur=id;const [k,v]=id.split(':');
   document.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===id));{const it=document.querySelector('.it[data-go="'+id+'"]'),g=it&&it.closest('.grp'),sc=g&&g.previousElementSibling;if(sc&&sc.classList.contains('shut'))sc.click()}
-  $('#tt').textContent=NAMES[id]||'';$('#tg').textContent=k==='kt'?'Kế toán':k==='vp'?'Thiết lập':k==='vay'?'Vay & lãi':k==='ct'?'Căn tin':'Chợ';$('#tg').className='tag '+k;
+  $('#tt').textContent=NAMES[id]||'';$('#tg').textContent=k==='kt'?'Kế toán':k==='vp'?'Thiết lập':k==='vay'?'Vay & lãi':k==='ct'?'Căn tin':k==='pc'?'PCCC':'Chợ';$('#tg').className='tag '+k;
   Object.keys(F).forEach(x=>F[x].hidden=x!==k);$('#vs').hidden=k!=='vp';$('#app').classList.remove('open');
   if(location.hash.slice(1)!==id)history.replaceState(null,'','#'+id);
   if(k==='vp'){if(!tries)vsOpen();return}
   const d=doc(k);let ok=false;
-  if(d){if(k==='cho'||k==='vay'||k==='ct'){const b=d.querySelector('#tabs [data-t="'+v+'"]');if(b){b.click();ok=true}}
+  if(d){if(k==='cho'||k==='vay'||k==='ct'||k==='pc'){const b=d.querySelector('#tabs [data-t="'+v+'"]');if(b){b.click();ok=true}}
     else{const b=d.querySelector('#navs [data-v="'+(v==='new'?'list':v)+'"]');if(b){b.click();ok=true;if(v==='new'){const n=d.querySelector('#newBtn');if(n&&!n.hidden)setTimeout(()=>n.click(),60)}}}}
   if(!ok&&(tries||0)<40)setTimeout(()=>{if(cur===id)go(id,(tries||0)+1)},400)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){go(b.dataset.go);return}});
@@ -381,7 +389,10 @@ shield:'<path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6z"/><path d="m9
 plus:'<path d="M12 5v14M5 12h14"/>',
 dbl:'<path d="m11 17-5-5 5-5M18 17l-5-5 5-5"/>',
 cash:'<rect x="2.5" y="6" width="19" height="12" rx="1.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/>',
-bank:'<path d="M3 10 12 4l9 6z"/><path d="M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/>'};
+bank:'<path d="M3 10 12 4l9 6z"/><path d="M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/>',
+fire:'<path d="M12 3c1 3.5 5.5 5.6 5.5 11a5.5 5.5 0 0 1-11 0c0-2.6 1.3-4.4 2.6-5.6 0 2 .9 3.3 2.2 3.8C10.9 9 11.3 5.8 12 3z"/>',
+chk:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>',
+ext:'<rect x="8" y="8" width="8" height="13" rx="3"/><path d="M10 8V5h4v3M14 5h3l2 2M12 12v3"/>'};
 document.querySelectorAll('[data-ic]').forEach(e=>{const sv='<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[e.dataset.ic]+'</svg>';
   if(e.classList.contains('it')){const n=[...e.childNodes];const t=document.createElement('span');t.className='t';n.filter(x=>x.nodeType===3).forEach(x=>t.appendChild(x));e.insertAdjacentHTML('afterbegin',sv);e.children[0].after(t);e.title=t.textContent.trim()}
   else e.innerHTML=sv});
@@ -424,8 +435,8 @@ function tick(){
   if(dk&&me&&me.kt&&!LS.g('vp-ktfail')){if(ktLoginShown(dk)){if(!KTX)KTX=Date.now();else if(Date.now()-KTX>5000){KTX=0;if(Date.now()-Number(LS.g('vp-lgt')||0)<1800000)LS.s('vp-ktfail','Kế toán không nhận phiên chung');else hetPhien()}}else KTX=0}
 }
 /* ---- trang Thiết lập chung ---- */
-const GRPS=[['KẾ TOÁN',['kt:list','kt:new','kt:report','kt:archive']],['CHỢ · NHẬP HÀNG',['cho:tq','cho:hd','cho:mh','cho:bth','cho:dc','cho:bc']],['CHỢ · DỮ LIỆU',['cho:bg','cho:dm','cho:th']],['TÀI CHÍNH · VAY (chỉ người được chọn mới thấy)',['vay:ds','vay:lt','vay:nk','vay:vh','vay:bc']],['CĂN TIN (chỉ người được chọn mới thấy)',['ct:ng','ct:np','ct:bc']]];
-const ICO={'kt:list':'doc','kt:new':'plus','kt:report':'chart','kt:archive':'box','cho:tq':'home','cho:hd':'rcp','cho:mh':'pkg','cho:bth':'tbl','cho:dc':'cmp','cho:bc':'chart','cho:bg':'tag','cho:dm':'list','cho:th':'cal','vay:ds':'bank','vay:lt':'cal','vay:nk':'list','vay:vh':'usr','vay:bc':'chart','ct:ng':'cash','ct:np':'bank','ct:bc':'chart'};
+const GRPS=[['KẾ TOÁN',['kt:list','kt:new','kt:report','kt:archive']],['CHỢ · NHẬP HÀNG',['cho:tq','cho:hd','cho:mh','cho:bth','cho:dc','cho:bc']],['CHỢ · DỮ LIỆU',['cho:bg','cho:dm','cho:th']],['TÀI CHÍNH · VAY (chỉ người được chọn mới thấy)',['vay:ds','vay:lt','vay:nk','vay:vh','vay:bc']],['CĂN TIN (chỉ người được chọn mới thấy)',['ct:ng','ct:np','ct:bc']],['PCCC (chỉ người được chọn mới thấy)',['pc:tq','pc:vl','pc:hs','pc:pt','pc:nk']]];
+const ICO={'kt:list':'doc','kt:new':'plus','kt:report':'chart','kt:archive':'box','cho:tq':'home','cho:hd':'rcp','cho:mh':'pkg','cho:bth':'tbl','cho:dc':'cmp','cho:bc':'chart','cho:bg':'tag','cho:dm':'list','cho:th':'cal','vay:ds':'bank','vay:lt':'cal','vay:nk':'list','vay:vh':'usr','vay:bc':'chart','ct:ng':'cash','ct:np':'bank','ct:bc':'chart','pc:tq':'fire','pc:vl':'chk','pc:hs':'doc','pc:pt':'ext','pc:nk':'cal'};
 const LBL=Object.assign({},NAMES,{'cho:tq':'Trang chủ (tổng quan chợ)'});
 const VTN={quan_tri:'Quản trị',ke_toan:'Kế toán',duyet:'Duyệt',trinh:'Trình',xem:'Chỉ xem',admin:'Quản trị chợ',user:'Nhân viên chợ'};
 let SEL=null,DR=undefined,VQ='';
