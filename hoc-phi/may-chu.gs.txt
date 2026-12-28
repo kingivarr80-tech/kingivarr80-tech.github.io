@@ -1,0 +1,58 @@
+/* ---------------- HỌC PHÍ – quản lý học phí mầm non (dùng cho trang hoc-phi/) ----------------
+ * Dữ liệu lưu ở trang tính "HocPhi" (tự tạo). Mỗi dòng: id | nguoi | luc | json1..json6
+ * (một ô Google Sheets chứa tối đa 50.000 ký tự nên nội dung dài được chia ra nhiều ô).
+ * id: "m|2027-01" thiết lập của tháng · "r|2027-01|s5" một học sinh trong tháng · "app|..." dữ liệu chung.
+ * Ai dùng được: quản trị, hoặc tài khoản được tích ít nhất một mục "Học phí" trong
+ * Thiết lập → Tài khoản & phân quyền.
+ */
+const HP_N = 6, HP_L = 45000, HP_W = 3 + HP_N;
+function hpSh_() {
+  const ss = ss_(); let sh = ss.getSheetByName('HocPhi');
+  if (!sh) {
+    sh = ss.insertSheet('HocPhi');
+    const h = ['id', 'nguoi', 'luc']; for (let i = 1; i <= HP_N; i++) h.push('json' + i);
+    sh.getRange(1, 1, sh.getMaxRows(), HP_W).setNumberFormat('@');
+    sh.getRange(1, 1, 1, HP_W).setValues([h]).setFontWeight('bold').setBackground('#f2b705'); sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function hpCan_(me, admin) { if (admin) return true; const M = pqMuc_(me.user); return !!(M && M.some(function (x) { return String(x).indexOf('hp:') === 0; })); }
+function hpVer_() { return Number(PropertiesService.getScriptProperties().getProperty('hp_ver') || 0); }
+function hpRow_(id, d, who) {
+  const s = JSON.stringify(d); if (s.length > HP_L * HP_N) throw new Error('Dữ liệu quá lớn: ' + id);
+  const r = [id, who, String(Date.now())]; for (let i = 0; i < HP_N; i++) r.push(s.substr(i * HP_L, HP_L)); return r;
+}
+function hp_(q, me, admin) {
+  if (!hpCan_(me, admin)) return { ok: false, loi: 'Tài khoản này chưa được cấp quyền phần Học phí' };
+  if (q.action === 'hocphiVer') return { ok: true, ver: hpVer_() };
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = hpSh_(), last = sh.getLastRow();
+    if (q.action === 'hocphiLoad') {
+      const V = last < 2 ? [] : sh.getRange(2, 1, last - 1, HP_W).getValues(), list = [], hong = [];
+      V.forEach(function (r) { if (!r[0]) return; try { list.push({ id: String(r[0]), d: JSON.parse(r.slice(3).join('')) }); } catch (e) { hong.push(String(r[0])); } });
+      return { ok: true, ver: hpVer_(), list: list, hong: hong };
+    }
+    if (q.action === 'hocphiPut') {
+      const ids = last < 2 ? [] : sh.getRange(2, 1, last - 1, 1).getValues(), pos = {}, add = [], addPos = {}, del = [], who = me.ten || me.user;
+      ids.forEach(function (r, i) { if (r[0]) pos[String(r[0])] = i + 2; });
+      const items = (q.items || []).filter(function (it) { return it && it.id; });
+      const rows = items.map(function (it) { return it.d === null || it.d === undefined ? null : hpRow_(String(it.id), it.d, who); });
+      items.forEach(function (it, i) {
+        const id = String(it.id), row = rows[i];
+        if (!row) { if (pos[id]) del.push(pos[id]); return; }
+        if (pos[id]) sh.getRange(pos[id], 1, 1, HP_W).setValues([row]);
+        else if (addPos[id] !== undefined) add[addPos[id]] = row;
+        else { addPos[id] = add.length; add.push(row); }
+      });
+      if (add.length) {
+        const r0 = last + 1, need = r0 + add.length - 1 - sh.getMaxRows(); if (need > 0) sh.insertRowsAfter(sh.getMaxRows(), need);
+        const rg = sh.getRange(r0, 1, add.length, HP_W); rg.setNumberFormat('@'); rg.setValues(add);
+      }
+      del.sort(function (a, b) { return b - a; }).forEach(function (r) { sh.deleteRow(r); });
+      const v = hpVer_() + 1; PropertiesService.getScriptProperties().setProperty('hp_ver', String(v));
+      return { ok: true, n: items.length, ver: v };
+    }
+    return { ok: false, loi: 'Thao tác không hợp lệ' };
+  } finally { SpreadsheetApp.flush(); lock.releaseLock(); }
+}
