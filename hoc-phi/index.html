@@ -418,21 +418,28 @@ st('Đang tải…');
 try{await pull();LIVE=true;box(S.size||Object.keys(Q).length?'':emptyBox());st('');rdy();if(Object.keys(Q).length)flush()}
 catch(e){st('');if(e instanceof NoSrv)box('<b>Máy chủ chưa bật phần Học phí.</b> '+(ADMIN?'Làm một lần:<ol><li>Mở dự án Apps Script của Robot chợ (tài khoản kingivarr80), bấm <b>+</b> cạnh Tệp → <b>Tập lệnh</b>, đặt tên <b>HocPhi</b>, xóa nội dung có sẵn rồi dán mã: <button class="btn sm" type="button" data-hp="gs">Sao chép mã máy chủ</button></li><li>Mở <b>Code.gs</b>, tìm dòng có <code>return pccc_(q, me, admin);</code> (dòng PCCC) và thêm ngay dưới: <code>'+esc(SETUP_LINE)+'</code> <button class="btn sm" type="button" data-hp="ln">Sao chép dòng</button></li><li>Bấm Lưu → <b>Triển khai → Quản lý các bản triển khai</b> → bút chì → Phiên bản: <b>Bản mới</b> → Triển khai.</li><li>Quay lại đây bấm <button class="btn sm pri" type="button" data-hp="re">Kiểm tra lại</button></li></ol>':'Nhờ quản trị bật giúp.'));
 else box('<b>Không tải được dữ liệu:</b> '+esc(e.message)+'. <button class="btn sm pri" type="button" data-hp="re">Thử lại</button>');const l=el('list');if(l)l.innerHTML=''}}
-const emptyBox=()=>'<b>Chưa có dữ liệu học phí.</b> '+(ADMIN?'Bấm <button class="btn sm pri" type="button" data-hp="imp">📥 Nạp dữ liệu từ file</button> rồi chọn file du-lieu-hoc-phi.json.':'Nhờ quản trị nạp dữ liệu lần đầu.');
+const emptyBox=()=>'<b>Chưa có dữ liệu học phí.</b> '+(ADMIN?'Bấm <button class="btn sm pri" type="button" data-hp="imp">📥 Nạp dữ liệu từ file</button> rồi chọn file du-lieu-hoc-phi.json, hoặc <button class="btn sm" type="button" data-hp="dan">📋 Dán dữ liệu</button>':'Nhờ quản trị nạp dữ liệu lần đầu.');
 const dl=(name,data,type)=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type:type||'text/html;charset=utf-8'}));a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)};
 const backup=()=>{if(!LIVE)return;const o={v:1,luc:new Date().toISOString(),app:{},months:{}};S.forEach((d,k)=>{if(k.startsWith('app|'))o.app[k.slice(4)]=d});months().forEach(m=>o.months[m]=month(m));dl('du-lieu-hoc-phi-'+new Date().toISOString().slice(0,10)+'.json',J(o),'application/json')};
-function imp(file){const r=new FileReader();r.onload=()=>{let o;try{o=JSON.parse(r.result)}catch(e){}
+/* bản gọn để dán: mỗi học sinh chỉ ghi phần khác mặc định (def) và khác tháng gốc (base); sum = SHA-256 rút gọn của dữ liệu sau khi mở ra */
+async function giai(t){let o;try{o=JSON.parse(t)}catch(e){throw new Error('Đoạn dán không đúng dạng, có thể bị thiếu')}if(!o||o.v!==2)return o;
+const N={v:1,app:o.app||{},months:{}};Object.keys(o.months).forEach(m=>{const d=o.months[m],{rows,def,base,keep,...t2}=d,b={};if(base)N.months[base].rows.forEach(r=>b[r.id]=r);
+N.months[m]={...t2,rows:rows.map(([id,df])=>{const r={...def,id};if(b[id])keep.forEach(k=>{if(b[id][k]!==undefined)r[k]=b[id][k]});Object.keys(df).forEach(k=>{if(df[k]===null)delete r[k];else r[k]=df[k]});return r})}});
+const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canon({app:N.app,months:N.months}))))].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,16);
+if(h!==o.sum)throw new Error('Dữ liệu dán bị sai hoặc thiếu (mã kiểm tra không khớp), chưa nạp gì');return N}
+const danBox=()=>{box('<b>📋 Dán dữ liệu học phí</b><textarea id="hptx" rows="6" style="width:100%;font:12px monospace;margin:8px 0" placeholder="Dán đoạn dữ liệu vào đây"></textarea><button class="btn sm pri" type="button" data-hp="dang">Nạp</button> <button class="btn sm" type="button" data-hp="dhuy">Hủy</button>');el('hptx').focus()};
+function imp(file){const r=new FileReader();r.onload=()=>{let o;try{o=JSON.parse(r.result)}catch(e){}nap(o)};r.readAsText(file)}
+function nap(o){
 const ms=o&&o.months&&typeof o.months==='object'?Object.keys(o.months):[];
 if(!o||o.v!==1||!ms.length||!ms.every(m=>/^\d{4}-\d\d$/.test(m)&&Array.isArray(o.months[m].rows)&&o.months[m].rows.every(x=>x&&x.id&&x.n))){alert('File này không phải file dữ liệu học phí.');return}
 const dup=ms.filter(m=>S.has('m|'+m)),n=ms.map(m=>m.slice(5)+'/'+m.slice(0,4)+' ('+o.months[m].rows.length+' học sinh)').join(', ');
 if(!confirm('Nạp tháng: '+n+'.'+(dup.length?'\n\nTháng '+dup.map(m=>m.slice(5)+'/'+m.slice(0,4)).join(', ')+' đã có trên máy chủ và SẼ BỊ THAY bằng dữ liệu trong file. Nên bấm Sao lưu trước.':'')+'\n\nTiếp tục?'))return;
-hold=true;Object.keys(o.app||{}).forEach(k=>write('app/'+k,o.app[k]));if(window.HP_RC)Object.assign(window.HP_RC,(o.app||{}).rc||{});ms.forEach(m=>write('months/'+m,o.months[m]));hold=false;emit();box('')};
-r.readAsText(file)}
+hold=true;Object.keys(o.app||{}).forEach(k=>write('app/'+k,o.app[k]));if(window.HP_RC)Object.assign(window.HP_RC,(o.app||{}).rc||{});ms.forEach(m=>write('months/'+m,o.months[m]));hold=false;emit();box('')}
 const copy=async(t,b)=>{try{await navigator.clipboard.writeText(t);b.textContent='Đã sao chép ✓'}catch(e){prompt('Sao chép đoạn này:',t)}};
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-hp]');if(!b)return;const a=b.dataset.hp;
 if(a==='re')boot();else if(a==='ln')copy(SETUP_LINE,b);else if(a==='gs'){try{const r=await fetch('may-chu.gs.txt?v='+Date.now());if(!r.ok)throw 0;copy(await r.text(),b)}catch(x){b.textContent='Không tải được, bấm lại'}}
-else if(a==='bk')backup();else if(a==='imp'){const f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.onchange=()=>f.files[0]&&imp(f.files[0]);f.click()}});
-addEventListener('DOMContentLoaded',()=>{if(EMBED)document.body.classList.add('emb');if(!ADMIN)document.querySelectorAll('[data-hp=imp]').forEach(x=>x.hidden=true);boot()});
+else if(a==='bk')backup();else if(a==='dan'){danBox();scrollTo(0,0)}else if(a==='dhuy')box(S.size?'':emptyBox());else if(a==='dang'){b.disabled=true;try{nap(await giai(el('hptx').value))}catch(x){alert(x.message)}b.disabled=false}else if(a==='imp'){const f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.onchange=()=>f.files[0]&&imp(f.files[0]);f.click()}});
+addEventListener('DOMContentLoaded',()=>{if(EMBED)document.body.classList.add('emb');if(!ADMIN)document.querySelectorAll('[data-hp=imp],[data-hp=dan]').forEach(x=>x.hidden=true);boot()});
 setInterval(poll,15000);addEventListener('visibilitychange',poll);addEventListener('online',flush);
 addEventListener('beforeunload',e=>{if(Object.keys(Q).length&&busy){e.preventDefault();e.returnValue=''}});
 /* Hỏi đáp AI không chạy ngoài Claude; phần đọc file cắt suất ăn và dò bảng vẫn dùng được */
@@ -458,7 +465,7 @@ window.claude={use:async n=>{if(n==='db'){await ready;return DB}if(n==='download
 <div class="rw"><span>CSVC</span><b><input id="fcs" type="text" inputmode="numeric" autocomplete="off"><i class="u">đ</i></b></div>
 <div class="rw"><span>Tiền xe</span><b><input id="fxe" type="text" inputmode="numeric" autocomplete="off"><i class="u">đ</i></b></div></div>
 <div class="sc2"><h4>🧾 Số phiếu thu</h4><div id="cntv"></div></div>
-<div class="sc2"><h4>💾 Dữ liệu</h4><div class="hn">Dữ liệu nằm trong Google Sheets của Robot Kế toán. Sao lưu tải một file về máy.</div><div class="acts"><button class="btn sm" type="button" data-hp="bk">⬇ Sao lưu</button><button class="btn sm" type="button" data-hp="imp">📥 Nạp từ file</button></div></div>
+<div class="sc2"><h4>💾 Dữ liệu</h4><div class="hn">Dữ liệu nằm trong Google Sheets của Robot Kế toán. Sao lưu tải một file về máy.</div><div class="acts"><button class="btn sm" type="button" data-hp="bk">⬇ Sao lưu</button><button class="btn sm" type="button" data-hp="imp">📥 Nạp từ file</button><button class="btn sm" type="button" data-hp="dan">📋 Dán dữ liệu</button></div></div>
 </div>
 <div class="fbar"><input id="q" type="search" placeholder="🔍 Tìm tên học sinh…" autocomplete="off"><div class="chips" id="cc"></div><div class="chips" id="sc"></div><select id="fc"></select><button class="btn sm dg" id="clr" hidden>✕ Xóa lọc</button></div>
 <div id="list"><div class="empty">Đang tải…</div></div>
