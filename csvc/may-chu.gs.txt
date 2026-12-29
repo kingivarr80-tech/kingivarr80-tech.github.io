@@ -1,0 +1,50 @@
+/* ---------------- CSVC – theo dõi cơ sở vật chất theo phòng (dùng cho trang csvc/) ----------------
+ * Dữ liệu lưu ở trang tính "CSVC" (tự tạo). Mỗi dòng: id | loai | json | nguoi | luc.
+ * Ai dùng được: quản trị, hoặc tài khoản được tích ít nhất một mục "Cơ sở vật chất" trong
+ * Thiết lập → Tài khoản & phân quyền.
+ */
+const CSV_H = ['id', 'loai', 'json', 'nguoi', 'luc'];
+function csvSh_() {
+  const ss = ss_(); let sh = ss.getSheetByName('CSVC');
+  if (!sh) { sh = ss.insertSheet('CSVC'); sh.getRange(1, 1, 1, 5).setValues([CSV_H]).setFontWeight('bold').setBackground('#f2b705'); sh.setFrozenRows(1); sh.getRange(1, 1, sh.getMaxRows(), 3).setNumberFormat('@'); }
+  return sh;
+}
+function csvCan_(me, admin) { if (admin) return true; const M = pqMuc_(me.user); return !!(M && M.some(function (x) { return String(x).indexOf('cs:') === 0; })); }
+function csvAll_(sh) { const last = sh.getLastRow(); if (last < 2) return []; return sh.getRange(2, 1, last - 1, 5).getValues(); }
+function csvc_(q, me, admin) {
+  if (!csvCan_(me, admin)) return { ok: false, loi: 'Tài khoản này chưa được cấp quyền phần Cơ sở vật chất' };
+  if (q.action === 'csvcLoad') {
+    const list = [];
+    csvAll_(csvSh_()).forEach(function (r) { if (!r[0]) return; try { list.push({ id: String(r[0]), loai: String(r[1]), d: JSON.parse(r[2]) }); } catch (e) {} });
+    return { ok: true, v: 1, list: list };
+  }
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = csvSh_(), V = csvAll_(sh), pos = {};
+    V.forEach(function (r, i) { if (r[0]) pos[String(r[0])] = i; });
+    const who = me.ten || me.user, now = new Date();
+    if (q.action === 'csvcPut') {
+      const add = [], addPos = {}, upd = [];
+      (q.items || []).forEach(function (it) {
+        const id = String(it.id || ''); if (!id) return;
+        const row = [id, String(it.loai || ''), JSON.stringify(it.d || {}), who, now];
+        if (pos[id] !== undefined) { V[pos[id]] = row; upd.push(pos[id]); }
+        else if (addPos[id] !== undefined) add[addPos[id]] = row;
+        else { addPos[id] = add.length; add.push(row); }
+      });
+      if (upd.length > 15) sh.getRange(2, 1, V.length, 5).setValues(V);
+      else upd.forEach(function (i) { sh.getRange(i + 2, 1, 1, 5).setValues([V[i]]); });
+      if (add.length) {
+        const r0 = sh.getLastRow() + 1, need = r0 + add.length - 1 - sh.getMaxRows(); if (need > 0) sh.insertRowsAfter(sh.getMaxRows(), need);
+        sh.getRange(r0, 1, add.length, 3).setNumberFormat('@'); sh.getRange(r0, 1, add.length, 5).setValues(add);
+      }
+      return { ok: true, n: (q.items || []).length };
+    }
+    if (q.action === 'csvcDel') {
+      const rs = (q.ids || []).map(function (id) { return pos[String(id)]; }).filter(function (x) { return x !== undefined; }).sort(function (a, b) { return b - a; });
+      rs.forEach(function (i) { sh.deleteRow(i + 2); });
+      return { ok: true, n: rs.length };
+    }
+    return { ok: false, loi: 'Thao tác không hợp lệ' };
+  } finally { SpreadsheetApp.flush(); lock.releaseLock(); }
+}
