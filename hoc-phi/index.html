@@ -365,6 +365,7 @@ body.lkd #setp .gdb{opacity:1}
 #tabs{display:none!important}
 #hpset{background:#fff6d6;border:1px solid #f2b705;border-radius:12px;padding:12px 16px;margin:0 0 12px;font-size:14px;line-height:1.6}#hpset ol{margin:6px 0 0;padding-left:20px}#hpset code{background:#fff;border-radius:5px;padding:1px 5px;font-size:12px;word-break:break-all}
 #hpst{position:fixed;left:14px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:40;background:#fff;border:1px solid var(--ln);border-radius:9px;padding:3px 10px;font-size:12px;color:var(--mut);max-width:80vw}#hpst.er{color:#b91c1c;border-color:#fca5a5;font-weight:700}
+#aib{width:52px;height:52px;padding:0!important;font-size:24px!important;line-height:52px;text-align:center;touch-action:none;user-select:none;-webkit-user-select:none}main{padding-bottom:84px!important}
 .emb .top h1{display:none}body.prt #hpst,body.printing #hpst{display:none!important}@media print{#hpst,#hpset{display:none!important}}
 </style><script>try{document.documentElement.dataset.gd=/^[1-4]$/.test(localStorage.getItem('gd')||'')?localStorage.getItem('gd'):'1'}catch(e){document.documentElement.dataset.gd='1'}</script></head><script>
 /* ===== Nối phần Học phí với máy chủ Robot Kế toán (Apps Script + Google Sheets) ===== */
@@ -1027,7 +1028,7 @@ db.collection('months').onSnapshot(s=>{clearTimeout(tm);months=s.docs.map(d=>d.i
 
 /* ===== Trợ lý AI ===== */
 (function(){
-const bt=document.createElement('button');bt.id='aib';bt.className='noprint';bt.textContent='📎 Cắt suất ăn';bt.hidden=true;document.body.appendChild(bt);
+const bt=document.createElement('button');bt.id='aib';bt.className='noprint';bt.textContent='💬';bt.title='Hỏi đáp, cắt suất ăn';bt.setAttribute('aria-label','Hỏi đáp, cắt suất ăn');bt.hidden=true;document.body.appendChild(bt);
 let SP=null,hist=[],busy=false,paint=()=>{};
 (async()=>{try{SP=window.claude?await claude.use('sample'):null}catch(e){SP=null}if(SP)bt.hidden=false})();
 const num=n=>Math.round(+n||0).toLocaleString('vi-VN');
@@ -1136,17 +1137,48 @@ if(miss.length)o+=`\n## Không thấy trong app (chưa cập nhật)\n`+miss.map
 const stale=rows.filter(x=>!seen.has(x.id)&&+x.off>0);if(stale.length)o+=`\n## Đang có ngày nghỉ trong app nhưng không có trong file (giữ nguyên)\n`+stale.slice(0,20).map(x=>`- ${x.n} (${x.c}): ${x.off} ngày`).join('\n')+'\n';
 o+=`\n*Đã cập nhật "Số ngày nghỉ" và "Ngày nghỉ" của từng bé; số tiền trừ tự tính = số ngày × đơn giá suất ăn. Bấm Hoàn tác nếu muốn trả lại như cũ.*\n`;return o};
 const toAOA=t=>String(t).replace(/\r/g,'').split('\n').map(l=>l.split('\t'));
-const SUG=[];
+/* Hỏi đáp chạy ngay trên máy, tính từ dữ liệu tháng đang xem; chỉ đọc, không sửa gì */
+const hoiDap=q0=>{const q=' '+nz(q0)+' ',has=(...w)=>w.some(k=>q.includes(' '+k+' ')),d=n=>num(n)+'đ',sum=(L,f)=>L.reduce((a,x)=>a+f(x),0);
+// lớp: tên dài trước để "Mầm 1" không thành "Mầm"
+let cl=null;for(const c of [...CL].sort((a,b)=>b.length-a.length)){const k=nz(c);if(k.length<3?q.includes(' lop '+k+' '):q.includes(' '+k+' ')){cl=c;break}}
+const S=rows.filter(x=>!cl||x.c===cl).sort((a,b)=>CL.indexOf(a.c)-CL.indexOf(b.c)||cmp(a,b)),W=cl?'lớp '+cl:'cả trường',T=' · '+lbl(M);
+const tbl=(L,h,f,max=100)=>L.length?'| '+h.join(' | ')+' |\n|'+h.map(()=>'---').join('|')+'|\n'+L.slice(0,max).map(x=>'| '+f(x).map(v=>String(v).replace(/\|/g,'/')).join(' | ')+' |').join('\n')+(L.length>max?`\n\n…và ${L.length-max} em nữa`:''):'Không có em nào.';
+// học sinh: khớp họ tên đầy đủ, rồi 2 chữ cuối, rồi tên gọi đứng sau "bé/em/cháu"
+const nm=x=>nz(x.n),l2=x=>nm(x).split(' ').slice(-2).join(' ');
+let H=rows.filter(x=>q.includes(' '+nm(x)+' '));if(!H.length)H=rows.filter(x=>nm(x).includes(' ')&&q.includes(' '+l2(x)+' '));
+if(!H.length){const m=q.match(/ (?:be|em|chau|hoc sinh|hs|ten) ([a-z0-9]+)(?: ([a-z0-9]+))? /);if(m){const two=m[2]?m[1]+' '+m[2]:'';H=two?rows.filter(x=>(' '+nm(x)+' ').includes(' '+two+' ')):[];if(!H.length)H=rows.filter(x=>nm(x).split(' ').pop()===m[1])}}
+if(!H.length&&q.trim().split(' ').length<=4){const t=q.trim();H=rows.filter(x=>t.length>1&&(' '+nm(x)+' ').endsWith(' '+t+' '));}
+if(cl&&H.length>1){const h=H.filter(x=>x.c===cl);if(h.length)H=h}
+const so=x=>['pt','ta','bc'].map(k=>(x.rcp||{})[k]).filter(Boolean).join(', ');
+if(H.length&&has('tin nhan','nhan tin','soan','nhac'))return H.slice(0,5).map(x=>un(x)+dbt(x)>0?`## Tin nhắn cho phụ huynh ${x.n}\nKính gửi Phụ huynh bé ${x.n} (lớp ${x.c}),\nNhà trường xin gửi thông tin học phí ${lbl(M).toLowerCase()} của bé: ${d(un(x)+dbt(x))}${dbt(x)?` (gồm ${lbl(PREV.m).toLowerCase()}: ${d(dbt(x))})`:''}.\nQuý Phụ huynh vui lòng đóng tại Phòng Kế toán hoặc chuyển khoản theo thông tin trên biểu phí. Nếu đã đóng, xin bỏ qua tin nhắn này.\nTrân trọng cảm ơn Quý Phụ huynh.`:`${x.n} (${x.c}) không còn khoản phải đóng trong ${lbl(M).toLowerCase()}, không cần nhắn.`).join('\n\n');
+if(H.length>5)return `## Có ${H.length} em trùng tên${T}\n`+tbl(H,['Học sinh','Lớp','Phải đóng','Còn lại'],x=>[x.n,x.c,d(due(x)),d(un(x))])+'\n\nGõ đầy đủ họ tên để xem chi tiết.';
+if(H.length)return H.map(x=>`## ${x.n} · ${x.c}${T}\n`+[['Học phí'+(+x.d?` (đã giảm ${x.d}%)`:''),x.hp],[`Tiền ăn (${eat(x)} ngày)`,meal(x)],[`Trừ tiền ăn${+x.off?` (nghỉ ${x.off} ngày${x.dn?': '+x.dn:''})`:''}`,-tr(x)],['Trừ khác'+(x.tn?` (${x.tn})`:''),-tk(x)],['Bán trú',x.bt],['CSVC',x.cs],['Tiền xe',x.xe]].filter(r=>+r[1]).map(r=>`- ${r[0]}: ${d(r[1])}`).join('\n')+`\n- **Phải đóng: ${d(due(x))}** · đã thu ${d(x.got)} · **còn ${d(un(x))}**\n- Tình trạng: ${lab[st(x)]}${x.pa&&x.got>0?', ngày '+fmtT(x.pa):''}${so(x)?'\n- Số phiếu: '+so(x):''}${dbt(x)?`\n- Tháng trước còn ${d(dbt(x))}, sẽ cộng vào biểu phí tháng này`:''}`).join('\n\n');
+if(has('trung')&&has('phieu','so','bao co')){const g={};rows.forEach(x=>['pt','ta','bc'].forEach(k=>{const v=String((x.rcp||{})[k]||'').trim();if(v)(g[v]=g[v]||[]).push(x.n)}));const D=Object.entries(g).filter(e=>e[1].length>1).sort();return D.length?`## Số phiếu bị trùng${T}\n`+tbl(D,['Số phiếu','Học sinh'],e=>[e[0],e[1].join(', ')]):`Không có số phiếu nào bị trùng trong ${lbl(M).toLowerCase()}.`}
+if(has('no','thang truoc')){const L=S.filter(x=>dbt(x)>0);return `## Tháng trước chưa đóng đủ, ${W}\n`+tbl(L,['Học sinh','Lớp','Còn lại'],x=>[x.n,x.c,d(dbt(x))])+(L.length?`\n\n**Tổng: ${d(sum(L,dbt))}**`:'')}
+if(has('chua dong','chua thu','chua nop','con thieu','chua dong tien')){const L=S.filter(x=>un(x)>0);return `## Chưa đóng đủ, ${W}${T}\n**${L.length} em, còn ${d(sum(L,un))}**\n`+tbl(L,['Học sinh','Lớp','Còn lại'],x=>[x.n,x.c,d(un(x))])}
+if(has('hom nay','vua dong','moi dong','gan day')){const n=new Date().toDateString(),t=has('hom nay'),L=S.filter(x=>x.pa&&x.got>0&&(!t||new Date(x.pa).toDateString()===n)).sort((a,b)=>b.pa-a.pa);return `## ${t?'Đóng hôm nay':'Đóng gần đây'}, ${W}${T}\n`+tbl(L,['Học sinh','Lớp','Đã thu','Lúc'],x=>[x.n,x.c,d(x.got),fmtT(x.pa)],30)+(t&&L.length?`\n\n**Tổng: ${d(sum(L,x=>x.got||0))}**`:'')}
+if(has('chuyen khoan','tien mat','bao co')){const ck=x=>x.ck||(x.rcp||{}).bc,P=S.filter(x=>x.got>0),A=P.filter(ck),B=P.filter(x=>!ck(x));return `## Hình thức đóng, ${W}${T}\n| Hình thức | Số em | Đã thu |\n|---|---|---|\n| Chuyển khoản | ${A.length} | ${d(sum(A,x=>x.got))} |\n| Tiền mặt | ${B.length} | ${d(sum(B,x=>x.got))} |\n\n*Tính theo ô chuyển khoản và số báo có của từng em.*`}
+if(has('nghi','vang','cat suat')){const L=S.filter(x=>+x.off>0).sort((a,b)=>b.off-a.off);return `## Nghỉ ăn, ${W}${T}\n**${L.length} em, trừ ${d(sum(L,tr))}**\n`+tbl(L,['Học sinh','Lớp','Số ngày','Trừ'],x=>[x.n,x.c,x.off,d(tr(x))])}
+if(has('giam','khuyen mai')){const g={};S.forEach(x=>{const k=+x.d||0;(g[k]=g[k]||[]).push(x)});const m=q.match(/ (\d{1,3}) /),L=m&&g[+m[1]];return `## Giảm học phí, ${W}${T}\n`+(L?tbl(L,['Học sinh','Lớp','Giảm'],x=>[x.n,x.c,x.d+'%']):tbl(Object.keys(g).map(Number).sort((a,b)=>b-a),['Mức giảm','Số em'],k=>[k+'%',g[k].length]))}
+if(has('hoc thu')){const L=S.filter(x=>x.trial);return `## Học thử, ${W}${T}\n`+tbl(L,['Học sinh','Lớp'],x=>[x.n,x.c])}
+if(has('xe')){const L=S.filter(x=>+x.xe>0);return `## Đi xe, ${W}${T}\n`+tbl(L,['Học sinh','Lớp','Tiền xe'],x=>[x.n,x.c,d(x.xe)])+(L.length?`\n\n**Tổng: ${d(sum(L,x=>+x.xe))}**`:'')}
+if(has('da dong','da thu du','dong roi','dong du')){const L=S.filter(x=>st(x)==='ok');return `## Đã đóng, ${W}${T}\n**${L.length} em, ${d(sum(L,x=>x.got||0))}**\n`+tbl(L,['Học sinh','Lớp','Đã thu'],x=>[x.n,x.c,d(x.got)])}
+if(cl||has('tong','tong ket','bao cao','bao nhieu','thu','da thu','con lai','phai thu','si so','lop','hoc sinh','thong ke','doanh thu')){const G=(cl?[cl]:CL).map(c=>[c,rows.filter(x=>x.c===c)]);const l=(n,L)=>`| ${n} | ${L.length} | ${d(sum(L,due))} | ${d(sum(L,x=>x.got||0))} | ${d(sum(L,un))} |`;return `## Tổng hợp ${W}${T}\n| Lớp | Số em | Phải thu | Đã thu | Còn lại |\n|---|---|---|---|---|\n`+G.map(g=>l(...g)).join('\n')+(cl?'':'\n'+l('Tổng',S))+`\n\n- Đã đóng: **${S.filter(x=>st(x)==='ok').length}** em\n- Chưa đóng đủ: **${S.filter(x=>un(x)>0).length}** em`}
+return 'Mình chưa hiểu câu này. Bạn thử hỏi:\n- ai chưa đóng lớp Mầm\n- tổng thu theo lớp\n- hôm nay thu được bao nhiêu\n- em nào nghỉ ăn nhiều\n- có số phiếu nào trùng không\n- gõ họ tên một em để xem chi tiết\n- soạn tin nhắn cho bé + họ tên'};
+const SUG=['Ai chưa đóng?','Tổng thu theo lớp','Hôm nay thu bao nhiêu?','Ai nghỉ ăn nhiều?','Số phiếu trùng'];
 const ask=async q=>{q=(q||'').trim();if(!q||busy||!SP)return;busy=true;hist.push({r:'u',t:q});const m={r:'a',t:''};hist.push(m);paint();
-const conv=hist.slice(0,-1).slice(-14).map(h=>(h.r==='u'?'Người dùng: ':'Trợ lý: ')+h.t).join('\n');
-try{const r=await SP(SYS+'\n\nDỮ LIỆU HIỆN TẠI:\n'+ctx()+'\n\nCUỘC TRÒ CHUYỆN:\n'+conv+'\nTrợ lý:',{cache:false,onText:({text})=>{m.t=text;paint()}});m.t=(r&&r.text)||m.t||'(Không có trả lời)'}
-catch(e){m.t=e&&e.code==='not_granted'?'Bạn chưa cho phép trợ lý AI. Hãy bấm lại và chọn cho phép.':e&&e.code==='rate_limited'?'Trợ lý đang bận, bạn thử lại sau ít phút nhé.':'Không gọi được trợ lý AI lúc này, bạn thử lại sau.';m.e=1}
+try{m.t=hoiDap(q)}catch(e){m.t='Có lỗi khi tính, bạn thử hỏi cách khác.';m.e=1}
 busy=false;paint()};
-bt.onclick=()=>{if(document.querySelector('.md.ai'))return;
-const ov=modal(`<div class="ah"><h2>📎 Cắt suất ăn, dò số liệu · ${lbl(M)}</h2><button class="btn sm" id="aik">📎 Gửi file</button><button class="btn sm" id="aic">Xóa chat</button><button class="btn sm" id="aix">Đóng</button></div><div class="am" id="aim"></div><div class="sg2" id="ais"></div><div class="af"><textarea id="aiq" rows="1" placeholder="Dán bảng copy từ Excel vào đây"></textarea><button class="btn pri" id="aig">Gửi</button></div><input type="file" id="aif" accept=".xls,.xlsx,.xlsm,.csv" hidden><p class="nt2">File cắt suất ăn sẽ cập nhật ngày nghỉ vào tháng đang xem (có nút Hoàn tác). Bảng số liệu khác chỉ được dò với app, không sửa gì.</p>`,'ai');
+let mv=0,dn=null;const kep=(x,y)=>{bt.style.left=Math.max(6,Math.min(x,innerWidth-bt.offsetWidth-6))+'px';bt.style.top=Math.max(6,Math.min(y,innerHeight-bt.offsetHeight-6))+'px';bt.style.right=bt.style.bottom='auto'},cho=()=>{try{const p=JSON.parse(localStorage.getItem('hp-nut')||'null');if(p)kep(p[0]*innerWidth,p[1]*innerHeight)}catch(e){}};
+setTimeout(cho,0);new MutationObserver(cho).observe(bt,{attributes:true,attributeFilter:['hidden']});addEventListener('resize',cho);
+bt.onpointerdown=e=>{const r=bt.getBoundingClientRect();dn=[e.clientX,e.clientY,r.left,r.top];mv=0;try{bt.setPointerCapture(e.pointerId)}catch(x){}};
+bt.onpointermove=e=>{if(!dn)return;const a=e.clientX-dn[0],c=e.clientY-dn[1];if(!mv&&Math.abs(a)+Math.abs(c)<8)return;mv=1;kep(dn[2]+a,dn[3]+c)};
+bt.onpointerup=bt.onpointercancel=()=>{if(dn&&mv){const r=bt.getBoundingClientRect();try{localStorage.setItem('hp-nut',JSON.stringify([r.left/innerWidth,r.top/innerHeight]))}catch(e){}}dn=null};
+bt.onclick=()=>{if(mv){mv=0;return}if(document.querySelector('.md.ai'))return;
+const ov=modal(`<div class="ah"><h2>💬 Hỏi đáp · ${lbl(M)}</h2><button class="btn sm" id="aik">📎 Gửi file</button><button class="btn sm" id="aic">Xóa chat</button><button class="btn sm" id="aix">Đóng</button></div><div class="am" id="aim"></div><div class="sg2" id="ais"></div><div class="af"><textarea id="aiq" rows="1" placeholder="Hỏi, gõ tên học sinh, hoặc dán bảng Excel"></textarea><button class="btn pri" id="aig">Gửi</button></div><input type="file" id="aif" accept=".xls,.xlsx,.xlsm,.csv" hidden><p class="nt2">File cắt suất ăn sẽ cập nhật ngày nghỉ vào tháng đang xem (có nút Hoàn tác). Bảng số liệu khác chỉ được dò với app, không sửa gì.</p>`,'ai');
 ov.firstChild.classList.add('ai');const am=ov.querySelector('#aim'),q=ov.querySelector('#aiq');
 paint=()=>{if(!am.isConnected)return;const near=am.scrollHeight-am.scrollTop-am.clientHeight<80;
-am.innerHTML=hist.length?hist.map((h,i)=>h.r==='u'?`<div class="mu">${esc(h.t)}</div>`:`<div class="ma ${h.e?'er':''}">${h.t?fmt(h.t):'Đang suy nghĩ…'}${h.t&&!h.e&&!(busy&&i===hist.length-1)?'<button class="cp2" data-i="'+i+'">📋 Sao chép</button>':''}${Array.isArray(h.u)?'<button class="cp2" data-un="'+i+'">↩️ Hoàn tác cập nhật này</button>':h.u==='done'?'<span class="nt2"> Đã hoàn tác</span>':''}</div>`).join(''):'<div class="ma">Gửi <b>file Excel cắt suất ăn</b> để cập nhật ngày nghỉ cho từng bé, hoặc dán <b>bảng số liệu</b> để dò xem có khớp với app không.</div>';
+am.innerHTML=hist.length?hist.map((h,i)=>h.r==='u'?`<div class="mu">${esc(h.t)}</div>`:`<div class="ma ${h.e?'er':''}">${h.t?fmt(h.t):'Đang suy nghĩ…'}${h.t&&!h.e&&!(busy&&i===hist.length-1)?'<button class="cp2" data-i="'+i+'">📋 Sao chép</button>':''}${Array.isArray(h.u)?'<button class="cp2" data-un="'+i+'">↩️ Hoàn tác cập nhật này</button>':h.u==='done'?'<span class="nt2"> Đã hoàn tác</span>':''}</div>`).join(''):'<div class="ma">Hỏi về học phí tháng đang xem hoặc gõ <b>tên học sinh</b>. Gửi <b>file Excel cắt suất ăn</b> để cập nhật ngày nghỉ cho từng bé, hoặc dán <b>bảng số liệu</b> để dò xem có khớp với app không.</div>';
 if(near||busy)am.scrollTop=am.scrollHeight;ov.querySelector('#aig').disabled=busy;ov.querySelector('#aik').disabled=busy;ov.querySelector('#ais').hidden=hist.length>0&&hist.length>2};
 ov.querySelector('#ais').innerHTML=SUG.map(t=>`<button>${t}</button>`).join('');
 ov.querySelector('#ais').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ck){ov.querySelector('#aik').click();return}ask(b.textContent)};
