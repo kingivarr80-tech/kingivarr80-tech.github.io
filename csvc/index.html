@@ -201,8 +201,7 @@ async function load(){sync('Đang tải…');
   catch(e){if(e instanceof NoSrv||e.message==='mạng'){MODE=e instanceof NoSrv?'loc':'off';let C=null;try{C=JSON.parse(LS.g('cs-cache')||'null')}catch(x){}
       D=C&&C.ph?C:fromList([]);sync(MODE==='off'?'Không kết nối được máy chủ · đang dùng dữ liệu trên máy này':'',MODE==='off')}
     else{$('#main').hidden=false;$('#setup').innerHTML='';$('#s-'+tab).innerHTML='<p class="empty">'+esc(e.message)+'.<br>Nhờ quản trị cấp quyền trong Thiết lập → Tài khoản &amp; phân quyền (nhóm Cơ sở vật chất).</p>';sync('Không tải được: '+e.message,true);return}}
-  loaded=true;$('#main').hidden=false;setupBox();const dx=MODE!=='off'?veLaiMN():0;render();
-  if(dx)toast('Đã vẽ lại '+dx.n+' phòng khu Mầm non cho cân, thẳng cột'+(dx.bo.length?' (giữ nguyên: '+dx.bo.join(', ')+')':''),'Hoàn tác',()=>{dx.ids.forEach(id=>D.ph[id]=dx.cu[id]);D.ph[dx.sid]&&(D.ph[dx.sid].sdv=1);save(dx.ids,'Đã hoàn tác');render()},20000)}
+  loaded=true;$('#main').hidden=false;setupBox();render()}
 function setupBox(){const b=$('#setup');if(MODE!=='loc'){b.innerHTML='';return}
   b.innerHTML='<div class="warnbox noprint"><b>Máy chủ chưa có phần Cơ sở vật chất.</b> Số liệu đang lưu tạm trên trình duyệt này'+(qLen()?' ('+qLen()+' thay đổi chờ gửi)':'')+', máy khác chưa thấy. Bật máy chủ xong, số liệu tự chuyển lên.'+
    (isAdmin()?'<details'+(Object.keys(D.ph).length?'':' open')+'><summary>Cách bật (làm một lần)</summary><ol><li>Mở dự án Apps Script của Robot chợ (tài khoản kingivarr80), bấm <b>+</b> cạnh Tệp → <b>Tập lệnh</b>, đặt tên <b>CSVC</b>, xóa nội dung có sẵn rồi dán mã: <button class="btn sm" type="button" data-a="cpgs">Sao chép mã máy chủ</button></li>'+
@@ -281,12 +280,12 @@ function keDoiXung(sid){const S=D.ph[sid];if(!S||!S.w)return null;const ov=(a1,a
   const cap=[];A.forEach(a=>B.forEach(b=>{const d=Math.abs(a.x+a.w/2-(b.x+b.w/2)),m=Math.min(a.w,b.w);if(d<Math.max(a.w,b.w)*.45&&Math.max(a.w,b.w)/m<1.7)cap.push([d,a,b])}));
   cap.sort((u,v)=>u[0]-v[0]);const da=new Set,db=new Set,M=[];cap.forEach(([,a,b])=>{if(da.has(a.id)||db.has(b.id))return;da.add(a.id);db.add(b.id);M.push([a,b])});
   return {M,A,doi}}
-function doiXungDay(sid,loc){const k=keDoiXung(sid);if(k&&loc)k.M=k.M.filter(loc);if(!k||!k.M.length)return 0;
+function doiXungDay(){const k=keDoiXung(SELR);if(!k||!k.M.length){toast('Không tìm thấy dãy phòng đối diện để căn theo. Anh chọn một phòng nằm đối diện một dãy khác nhé.');return}
   const cu={},ids=[];const giu=id=>{if(!cu[id]){cu[id]=Object.assign({},D.ph[id]);ids.push(id)}};
   const M=k.M.slice().sort((u,v)=>u[1].x-v[1].x),n=M.length,x0=Math.min(...M.map(([,b])=>b.x)),x1=Math.max(...M.map(([,b])=>b.x+b.w)),w=Math.round((x1-x0)/n);
-  const H=Math.max(...M.flatMap(([a,b])=>[a.h,b.h])),Atren=D.ph[sid].y<k.doi.y;
-  const Lall=Object.entries(D.ph).filter(([,r])=>r.w&&!r.hl&&r.loai!=='y'&&flKey(r)===flKey(D.ph[sid])).map(([id,r])=>Object.assign({id},r));
-  const ghep=new Set(M.flatMap(([a,b])=>[a.id,b.id])),con=dongDay(D.ph[sid],Lall).concat(dongDay(k.doi,Lall)).filter(r=>!ghep.has(r.id));
+  const H=Math.max(...M.flatMap(([a,b])=>[a.h,b.h])),Atren=D.ph[SELR].y<k.doi.y;
+  const Lall=Object.entries(D.ph).filter(([,r])=>r.w&&!r.hl&&r.loai!=='y'&&flKey(r)===flKey(D.ph[SELR])).map(([id,r])=>Object.assign({id},r));
+  const ghep=new Set(M.flatMap(([a,b])=>[a.id,b.id])),con=dongDay(D.ph[SELR],Lall).concat(dongDay(k.doi,Lall)).filter(r=>!ghep.has(r.id));
   const day=M.flatMap(([a,b])=>[a,b]),cham=con.map(u=>({u,tr:day.filter(a=>Math.abs(u.x+u.w-a.x)<3).map(a=>a.id),ph:day.filter(a=>Math.abs(a.x+a.w-u.x)<3).map(a=>a.id)}));
   M.forEach(([a,b],i)=>{const nx=x0+i*w,nw=i===n-1?x1-nx:w;[[a,Atren],[b,!Atren]].forEach(([r,tren])=>{const o=D.ph[r.id],ny=tren?o.y:o.y+o.h-H;if(o.x!==nx||o.w!==nw||o.y!==ny||o.h!==H){giu(r.id);o.x=nx;o.w=nw;o.y=ny;o.h=H}})});
   const sua=ids.length;
@@ -294,36 +293,8 @@ function doiXungDay(sid,loc){const k=keDoiXung(sid);if(k&&loc)k.M=k.M.filter(loc
     cung.forEach(d=>{const q=D.ph[d.id],c=q.x+q.w/2,uc=(a1+a2)/2;if(tr.includes(d.id)||(uc<c&&a2>q.x&&a1<q.x+q.w))a2=q.x;if(ph.includes(d.id)||(uc>=c&&a1<q.x+q.w&&a2>q.x))a1=q.x+q.w});
     const mau=cung.find(d=>Math.abs(d.y-u.y)<3&&Math.abs(d.h-u.h)<3),my=mau?D.ph[mau.id]:null;
     if(a2-a1>=40&&(a1!==r.x||a2!==r.x+r.w||(my&&(my.y!==r.y||my.h!==r.h)))){giu(u.id);r.x=a1;r.w=a2-a1;if(my){r.y=my.y;r.h=my.h}}});
-  if(!ids.length)return 0;giu(sid);D.ph[sid].dxv=1;save(ids,'');
-  return {n:n*2,ids,cu,sid}}
-/* chạy một lần: 8 phòng Nhà trẻ, Mầm, Chồi, Lá và Phòng hiệu trưởng, Phòng tiếng Anh mầm non, Mầm 1, Lớp học 2 cùng kích thước, thẳng cột. Đánh dấu dxv để không chạy lại. */
-/* vẽ lại khu Mầm non tầng trệt theo khung chuẩn (một lần, có hoàn tác). Khung tính theo đơn vị 1350 × 675 rồi co giãn vào đúng khung các phòng hiện có. */
-const MN_KHUNG={phonghop:[0,0,170,265],sanhravao:[0,265,170,80],phongtuvan:[0,345,170,110],hanhchinhketoan:[0,455,170,220],
-  'cauthang@tl':[170,0,100,145],khocauthang:[270,0,80,145],nhatre:[350,0,155,145],mam:[505,0,155,145],choi:[660,0,155,145],la:[815,0,155,145],'cauthang@tr':[970,0,100,145],loidi:[1070,0,100,145],khomn2:[1170,0,90,145],'nhavesinh@t':[1260,0,90,145],
-  phongyte:[1170,205,180,130],lophoc1:[1170,335,180,110],thang:[1170,445,180,45],
-  'cauthang@bl':[170,530,100,145],'nhavesinh@b':[270,530,80,145],phonghieutruong:[350,530,155,145],phongtienganhmamnon:[505,530,155,145],mam1:[660,530,155,145],lophoc2:[815,530,155,145],'cauthang@br':[970,530,100,145],khomamnon:[1070,530,280,145],
-  sankhumamnon:[260,205,820,265]};
-function veLaiMN(){const bo=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase().replace(/[^a-z0-9]/g,'');
-  const fls={};Object.entries(D.ph||{}).forEach(([id,r])=>{if(r.w&&!r.hl&&/mam ?non/i.test(bo(r.khu).replace('mamnon','mam non'))&&/tret/.test(bo(r.tang)))(fls[flKey(r)]=fls[flKey(r)]||[]).push([id,r])});
-  for(const L of Object.values(fls)){if(L.some(([,r])=>r.sdv))continue;
-    const x0=Math.min(...L.map(([,r])=>r.x)),y0=Math.min(...L.map(([,r])=>r.y)),x1=Math.max(...L.map(([,r])=>r.x+r.w)),y1=Math.max(...L.map(([,r])=>r.y+r.h)),cx=(x0+x1)/2,cy=(y0+y1)/2;
-    const gan={},dung=new Set;L.forEach(([id,r])=>{let k=bo(r.ten);if(k.startsWith('loidi'))k='loidi';const tren=r.y+r.h/2<cy,trai=r.x+r.w/2<cx;
-      if(k==='cauthang')k+='@'+(tren?'t':'b')+(trai?'l':'r');else if(k==='nhavesinh')k+='@'+(tren?'t':'b');
-      if(MN_KHUNG[k]&&!gan[k]){gan[k]=id;dung.add(id)}});
-    if(Object.keys(gan).length<20)continue;
-    const sx=(x1-x0)/1350,sy=(y1-y0)/675,cu={},ids=[];
-    Object.entries(gan).forEach(([k,id])=>{const [a,b,c,d]=MN_KHUNG[k],r=D.ph[id];cu[id]=Object.assign({},r);ids.push(id);
-      const nx=Math.round(x0+a*sx),ny=Math.round(y0+b*sy);r.x=nx;r.y=ny;r.w=Math.round(x0+(a+c)*sx)-nx;r.h=Math.round(y0+(b+d)*sy)-ny});
-    const sid=gan.sankhumamnon||ids[0];D.ph[sid].sdv=1;save(ids,'');
-    return {n:ids.length,ids,cu,sid,bo:L.filter(([id])=>!dung.has(id)).map(([,r])=>r.ten)}}
-  return 0}
-function tuDoiXung(){const bo=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'d').toLowerCase().replace(/\s+/g,' ').trim();
-  const TREN=['nha tre','mam','choi','la'],DUOI=['phong hieu truong','phong tieng anh mam non','mam 1','lop hoc 2'];
-  const E=Object.entries(D.ph||{});for(const [sid,S] of E){if(bo(S.ten)!=='mam 1'||!S.w)continue;const fl=E.filter(([,r])=>flKey(r)===flKey(S));if(fl.some(([,r])=>r.dxv))continue;
-    const ten=id=>bo(D.ph[id]&&D.ph[id].ten),k=keDoiXung(sid);if(!k)continue;const M=k.M.filter(([a,b])=>DUOI.includes(ten(a.id))&&TREN.includes(ten(b.id)));
-    if(M.length!==4||new Set(M.map(([a])=>ten(a.id))).size!==4||new Set(M.map(([,b])=>ten(b.id))).size!==4)continue;
-    const r=doiXungDay(sid,([a,b])=>DUOI.includes(ten(a.id))&&TREN.includes(ten(b.id)));if(r)return r}
-  return 0}
+  if(!ids.length){toast('Hai dãy này đã đối xứng, cùng kích thước rồi');return}
+  save(ids,'');render();toast('Đã cho '+(n*2)+' phòng cùng kích thước, thẳng cột hai dãy'+(ids.length>sua?', chỉnh mép '+(ids.length-sua)+' phòng sát bên':''),'Hoàn tác',()=>{ids.forEach(id=>D.ph[id]=cu[id]);save(ids,'Đã hoàn tác');render()},20000)}
 
 function khungChinh(p){const {x,y,w,h}=p,H=(k,cx,cy,cw,ch,cur)=>'<rect data-ke="'+k+'" x="'+(cx-cw/2).toFixed(1)+'" y="'+(cy-ch/2).toFixed(1)+'" width="'+cw+'" height="'+ch+'" rx="4" fill="#f2b705" stroke="'+NAVY+'" stroke-width="2" style="cursor:'+cur+';touch-action:none"/>';
   return '<g id="khung"><rect id="khr" data-ke="m" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="rgba(242,183,5,.18)" stroke="#f2b705" stroke-width="4" stroke-dasharray="14 8" style="cursor:move;touch-action:none"/>'+
