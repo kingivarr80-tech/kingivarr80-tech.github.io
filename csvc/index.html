@@ -61,7 +61,7 @@ table.t{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;font
 .fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 14px;margin:10px 0}
 .fd label{display:block;font-size:12.5px;font-weight:700;color:var(--mut);margin-bottom:4px}
 .fd input,.fd select,.fd textarea{width:100%;height:38px;border:1px solid var(--line);border-radius:9px;padding:0 10px;background:var(--bg)}
-.fd textarea{height:auto;min-height:64px;padding:8px 10px}.fd.w2{grid-column:1/-1}.fd small{color:var(--mut);font-size:12px}.stp{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff;vertical-align:middle}.fd .stp{display:flex}.stp input{flex:1;min-width:0;width:58px;text-align:center;border:0!important;border-radius:0!important;box-shadow:none!important;font-weight:700;font-size:15px;padding:0 4px;height:36px;background:#fff}.stb{width:36px;border:0;background:#eef2fb;color:#1b2a6b;font-size:20px;font-weight:800;line-height:1;cursor:pointer;padding:0;touch-action:manipulation}.stb:hover{background:#dce5fa}.stb:active{background:#c9d6f5}.stp.sm input{width:46px;height:30px;font-size:14px}.stp.sm .stb{width:28px;font-size:17px}.ql .stp input{width:52px}.op{display:none}@media print{.op{display:inline}}.gh{font-size:15px;margin:14px 0 4px}.gps{display:grid;gap:10px}.gp{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.gp.yeu{border-style:dashed;background:#fffaf0}.gp em{color:#b45309;font-style:normal;font-size:12.5px}.gp .fg{margin-top:6px}.gp .gv{display:block;color:var(--mut);font-size:12.5px;margin-top:4px}.fd .mah a{color:#1f5fd0;font-weight:600}
+.fd textarea{height:auto;min-height:64px;padding:8px 10px}.fd.w2{grid-column:1/-1}.fd small{color:var(--mut);font-size:12px}.stp{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff;vertical-align:middle}.fd .stp{display:flex}.stp input{flex:1;min-width:0;width:58px;text-align:center;border:0!important;border-radius:0!important;box-shadow:none!important;font-weight:700;font-size:15px;padding:0 4px;height:36px;background:#fff}.stb{width:36px;border:0;background:#eef2fb;color:#1b2a6b;font-size:20px;font-weight:800;line-height:1;cursor:pointer;padding:0;touch-action:manipulation}.stb:hover{background:#dce5fa}.stb:active{background:#c9d6f5}.stp.sm input{width:46px;height:30px;font-size:14px}.stp.sm .stb{width:28px;font-size:17px}.ql .stp input{width:52px}.op{display:none}@media print{.op{display:inline}}.gh{font-size:15px;margin:14px 0 4px}.dmt .dmi{width:120px;text-align:left}.dmt tr.dm0 td{color:var(--mut)}.dmt input[type=checkbox]{width:18px;height:18px}.gps{display:grid;gap:10px}.gp{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.gp.yeu{border-style:dashed;background:#fffaf0}.gp em{color:#b45309;font-style:normal;font-size:12.5px}.gp .fg{margin-top:6px}.gp .gv{display:block;color:var(--mut);font-size:12.5px;margin-top:4px}.fd .mah a{color:#1f5fd0;font-weight:600}
 .fd input:focus,.fd select:focus,.fd textarea:focus{outline:none;border-color:var(--aqd);box-shadow:0 0 0 3px rgba(12,48,110,.13)}
 .att{list-style:none;margin:0;padding:0}.att li{display:flex;gap:8px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px}.att li:last-child{border-bottom:0}.att li b{flex:none}.att li span{flex:1}
 .note{background:var(--aql);border:1px solid var(--gold);border-radius:12px;padding:9px 14px;margin-bottom:12px;font-size:13px}
@@ -183,7 +183,7 @@ function fromList(list){const N=seed();(list||[]).forEach(r=>{if(r.d&&N[r.loai])
   Object.values(QD.put).forEach(r=>{if(N[r.loai])N[r.loai][r.id]=r.d});Object.keys(QD.del).forEach(id=>{const l=LOAI_OF(id);if(l)delete N[l][id]});return N}
 
 /* ---------- nối máy chủ ---------- */
-function toast(t,act,fn){const e=$('#toast');e.innerHTML='<span>'+esc(t)+'</span>'+(act?'<button type="button">'+esc(act)+'</button>':'');e.hidden=false;if(act)e.querySelector('button').onclick=()=>{e.hidden=true;fn()};clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,act?8000:3500)}
+function toast(t,act,fn,ms){const e=$('#toast');e.innerHTML='<span>'+esc(t)+'</span>'+(act?'<button type="button">'+esc(act)+'</button>':'');e.hidden=false;if(act)e.querySelector('button').onclick=()=>{e.hidden=true;fn()};clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,ms||(act?8000:3500))}
 function sync(t,err){const s=$('#sync');s.textContent=t||'';s.classList.toggle('err',!!err)}
 class NoSrv extends Error{}
 async function call(action,o){let r;try{r=await fetch(API,{method:'POST',body:JSON.stringify(Object.assign({action,token:LS.g('nh-token')},o||{}))})}catch(e){throw new Error('mạng')}
@@ -426,8 +426,8 @@ function giongG(a,b){if(soOf(a)!==soOf(b))return 0;const A=a.split(' '),B=b.spli
   const L=Math.max(a.length,b.length);return L>=6&&levG(a,b,L>=12?2:1)<=(L>=12?2:1)?1:0} // 2 chắc chắn, 1 gần giống
 function nhomTrung(){const N={},id2k={};Object.entries(D.ts).forEach(([id,t])=>{const k=gk(t.ten);if(!k)return;id2k[id]=k;const n=N[k]=N[k]||{k,ten:{},ma:{},ids:[]};n.ids.push(id);n.ten[t.ten.trim()]=(n.ten[t.ten.trim()]||0)+1;if(S(t.ma))n.ma[S(t.ma)]=(n.ma[S(t.ma)]||0)+1});
   const K=Object.keys(N),cha={},yeu={};K.forEach(k=>cha[k]=k);const goc=k=>cha[k]===k?k:(cha[k]=goc(cha[k]));const noi=(a,b)=>{a=goc(a);b=goc(b);if(a!==b)cha[a]=b};
-  const theoMa={};K.forEach(k=>Object.keys(N[k].ma).forEach(m=>{const u=MAC(m);if(theoMa[u])noi(theoMa[u],k);else theoMa[u]=k}));
-  const W=[];for(let i=0;i<K.length;i++)for(let j=i+1;j<K.length;j++){const g=giongG(K[i],K[j]);if(g===2)noi(K[i],K[j]);else if(g===1)W.push([K[i],K[j]])}
+  const W=[],theoMa={};K.forEach(k=>Object.keys(N[k].ma).forEach(m=>{const u=MAC(m);if(theoMa[u])W.push([theoMa[u],k]);else theoMa[u]=k})); // chỉ trùng mã mà tên khác hẳn: để xem lại
+  for(let i=0;i<K.length;i++)for(let j=i+1;j<K.length;j++){const g=giongG(K[i],K[j]);if(g===2)noi(K[i],K[j]);else if(g===1)W.push([K[i],K[j]])}
   W.forEach(([a,b])=>{if(goc(a)!==goc(b)){noi(a,b);yeu[goc(a)]=1}});
   const kd=n=>{const v=[...new Set(Object.keys(n.ten).map(t=>t.normalize('NFC').toLowerCase().replace(/\s+/g,' ')))],dau=c=>/[^\x00-\x7f]/.test(c);for(let i=0;i<v.length;i++)for(let j=i+1;j<v.length;j++){const x=[...v[i]],y=[...v[j]];if(x.length===y.length&&x.some((c,q)=>c!==y[q]&&dau(c)&&dau(y[q])))return true}return false}; // hai cách bỏ dấu khác nhau (đơn/đôn) thì cần xem lại
   const G={};K.forEach(k=>{const r=goc(k);(G[r]=G[r]||[]).push(N[k])});
@@ -437,7 +437,7 @@ function nhomTrung(){const N={},id2k={};Object.entries(D.ts).forEach(([id,t])=>{
       can:Object.keys(ten).length>1||Object.keys(ma).length>1||(coMa>0&&coMa<ids.length)}}).filter(g=>g.can).sort((a,b)=>(a.yeu-b.yeu)||vi(a.chuan,b.chuan))}
 function nhomPhong(){const G={};Object.entries(D.ph).forEach(([id,p])=>{if(p.hl)return;const k=gk(p.ten);if(!k)return;const g=G[k]=G[k]||{ids:[],ten:{}};g.ids.push(id);g.ten[p.ten.trim()]=(g.ten[p.ten.trim()]||0)+1});
   return Object.values(G).filter(g=>Object.keys(g.ten).length>1).map(g=>{const diem=t=>g.ten[t]*10+(t!==nrm(t)?6:0)+(/^[A-ZÀ-Ỹ]/.test(t)?2:0);g.chuan=Object.keys(g.ten).sort((a,b)=>diem(b)-diem(a))[0];return g})}
-const soTrung=()=>nhomTrung().length+nhomPhong().length,gopBtn=()=>{const n=soTrung();return n?'<button class="btn" type="button" data-a="gop" title="Gợi ý gộp các tài sản giống nhau nhưng đang khác tên hoặc khác mã, và tên phòng viết khác nhau">🧹 Gộp trùng ('+n+')</button>':''};
+const soTrung=()=>nhomTrung().length+nhomPhong().length,gopBtn=()=>{const n=soTrung();return (Object.keys(D.ts).length?'<button class="btn" type="button" data-a="dongma" title="Đặt lại mã tài sản: mỗi tên một mã, dùng chung ở mọi phòng">🔢 Đồng bộ mã</button>':'')+(n?'<button class="btn" type="button" data-a="gop" title="Gợi ý gộp các tài sản giống nhau nhưng đang khác tên hoặc khác mã, và tên phòng viết khác nhau">🧹 Gộp trùng ('+n+')</button>':'')};
 function openGop(){const G=nhomTrung(),P=nhomPhong();if(!G.length&&!P.length){toast('Không thấy tài sản hay phòng nào trùng tên, trùng mã');return}const I=maIdx();
   G.forEach(g=>{if(!g.maChuan){g.maChuan=maMoi(g.chuan,I);I.byMa[MAC(g.maChuan)]={[g.chuan]:1}}});DLG={gop:G,gp:P};
   openDlg('Gộp trùng tên, trùng mã',(G.length?'<h3 class="gh">Tài sản ('+G.length+' nhóm)</h3>':'')+'<p class="hint"'+(G.length?'':' hidden')+'>Mỗi nhóm dưới đây là cùng một món nhưng đang ghi tên hoặc mã khác nhau. Bấm Gộp thì mọi dòng trong nhóm, ở tất cả các phòng và hành lang, sẽ đổi sang tên và mã chuẩn. Số lượng từng phòng giữ nguyên. Bỏ chọn nhóm không đúng, sửa tên hoặc mã nếu cần. Gộp xong vẫn hoàn tác được.</p><div class="gps">'+
@@ -452,7 +452,27 @@ function gopApply(G,P){const ch=[],cu={};let n=0,np=0;(P||[]).forEach((g,i)=>{if
     g.ids.forEach(id=>{const t=D.ts[id];if(!t)return;if(t.ten!==ten||(ma&&t.ma!==ma)){cu[id]=Object.assign({},t);t.ten=ten;if(ma)t.ma=ma;ch.push(id)}});
     Object.entries(D.sc).forEach(([id,s])=>{if(((s.tsid&&g.ids.includes(s.tsid))||(!s.tsid&&bien.has(gk(s.ten))))&&s.ten!==ten){cu[id]=Object.assign({},s);s.ten=ten;ch.push(id)}})});
   if(!n&&!np){toast('Chưa chọn nhóm nào');return}dlg.close();if(!ch.length){toast('Các nhóm đã chọn đã đúng tên, mã');return}
-  save(ch,'');render();toast('Đã gộp: '+[[ch.filter(i=>i[0]==='t').length,' dòng tài sản'],[ch.filter(i=>i[0]==='r').length,' tên phòng']].filter(x=>x[0]).map(x=>x[0]+x[1]).join(', '),'Hoàn tác',()=>{Object.entries(cu).forEach(([id,o])=>{D[LOAI_OF(id)][id]=o});save(Object.keys(cu),'Đã hoàn tác gộp');render()})}
+  save(ch,'');render();toast('Đã gộp: '+[[ch.filter(i=>i[0]==='t').length,' dòng tài sản'],[ch.filter(i=>i[0]==='r').length,' tên phòng']].filter(x=>x[0]).map(x=>x[0]+x[1]).join(', '),'Hoàn tác',()=>{Object.entries(cu).forEach(([id,o])=>{D[LOAI_OF(id)][id]=o});save(Object.keys(cu),'Đã hoàn tác gộp');render()},20000)}
+/* ---------- đồng bộ mã: mỗi tên tài sản một mã, theo chữ đầu tên + số (BCC-001), dùng chung ở mọi phòng ---------- */
+function keMa(giu){const G={};Object.entries(D.ts).forEach(([id,t])=>{const k=gk(t.ten);if(!k)return;const g=G[k]=G[k]||{k,ids:[],ten:{},ma:{}};g.ids.push(id);g.ten[t.ten.trim()]=(g.ten[t.ten.trim()]||0)+1;const m=S(t.ma);g.ma[m]=(g.ma[m]||0)+1});
+  const L=Object.values(G).map(g=>Object.assign(g,{chuan:Object.keys(g.ten).sort((a,b)=>g.ten[b]-g.ten[a])[0]})).sort((a,b)=>vi(a.chuan,b.chuan)),dung=new Set(),dem={};
+  const ai={};L.forEach(g=>Object.keys(g.ma).filter(Boolean).forEach(m=>{const u=MAC(m);(ai[u]=ai[u]||new Set()).add(g.k)}));
+  L.forEach(g=>{const M=Object.keys(g.ma);g.giu=giu&&M.length===1&&M[0]&&ai[MAC(M[0])].size===1;if(g.giu){g.moi=M[0];dung.add(MAC(M[0]))}});
+  L.forEach(g=>{if(g.giu)return;const P=tienTo(g.chuan);let m;do{dem[P]=(dem[P]||0)+1;m=P+'-'+String(dem[P]).padStart(3,'0')}while(dung.has(m));dung.add(m);g.moi=m});
+  return L}
+function openDongMa(giu){if(!Object.keys(D.ts).length){toast('Chưa có tài sản nào');return}giu=!!giu;const L=keMa(giu);DLG={dongma:L};const n=L.filter(g=>Object.keys(g.ma).join()!==g.moi).length;
+  openDlg('Đồng bộ mã tài sản','<p class="hint">Mỗi tên tài sản sẽ có một mã, dùng chung cho mọi phòng và hành lang. Mã mới đặt theo chữ đầu của tên kèm số thứ tự, ví dụ Bình chữa cháy là BCC-001. Nên bấm Gộp trùng trước để các tên viết khác nhau được gộp lại. Số lượng và các thông tin khác giữ nguyên.</p><div class="fd" style="margin-bottom:8px"><label for="dmcach">Cách đặt mã</label><select id="dmcach"><option value="0"'+(giu?'':' selected')+'>Đặt lại toàn bộ theo chữ đầu tên</option><option value="1"'+(giu?' selected':'')+'>Giữ mã cũ nếu một tên đã có đúng một mã, chỉ đặt cho chỗ thiếu hoặc lộn xộn</option></select></div>'+
+    '<p class="hint"><b>'+L.length+'</b> tên tài sản · <b>'+n+'</b> tên sẽ đổi mã · <label class="cb" style="display:inline-flex"><input type="checkbox" id="dmall" checked> chọn tất cả</label></p><div class="tw"><table class="t dmt"><thead><tr><th></th><th>Tài sản</th><th class="r">Số dòng</th><th>Mã đang có</th><th>Mã mới</th></tr></thead><tbody>'+
+    L.map((g,i)=>{const nm=Object.keys(g.ma).length,cu=Object.entries(g.ma).map(([m,c])=>(m?esc(m):'<i>chưa có</i>')+(nm>1?' ('+c+')':'')).join(', '),doi=Object.keys(g.ma).join()!==g.moi;
+      return '<tr'+(doi?'':' class="dm0"')+'><td class="c"><input type="checkbox" data-dc="'+i+'"'+(doi?' checked':'')+' aria-label="Chọn '+esc(g.chuan)+'"></td><td>'+esc(g.chuan)+(Object.keys(g.ten).length>1?'<small> · '+Object.keys(g.ten).length+' cách viết</small>':'')+'</td><td class="r">'+g.ids.length+'</td><td>'+cu+'</td><td><input class="ni dmi" data-dm="'+i+'" value="'+esc(g.moi)+'" aria-label="Mã mới '+esc(g.chuan)+'"></td></tr>'}).join('')+'</tbody></table></div>','Đổi mã các dòng đã chọn')}
+function dongMaApply(L){const ch=[],cu={},M={},chon=i=>$('[data-dc="'+i+'"]').checked;let loi='';
+  L.forEach((g,i)=>{if(!chon(i))return;const m=$('[data-dm="'+i+'"]').value.trim();if(!m)return;const u=MAC(m);if(M[u]&&M[u]!==g.k)loi=m;M[u]=g.k});
+  if(loi){toast('Mã '+loi+' đang đặt cho hai tên khác nhau, sửa lại trước khi đổi');return}
+  L.forEach((g,i)=>{if(chon(i))return;Object.keys(g.ma).filter(Boolean).forEach(m=>{const u=MAC(m);if(M[u]&&M[u]!==g.k)loi=m+' (đang là mã của '+g.chuan+')'})});
+  if(loi){toast('Mã '+loi+' bị trùng, sửa lại hoặc chọn cả tên đó');return}
+  L.forEach((g,i)=>{if(!chon(i))return;const m=$('[data-dm="'+i+'"]').value.trim();if(!m)return;g.ids.forEach(id=>{const t=D.ts[id];if(t&&t.ma!==m){cu[id]=Object.assign({},t);t.ma=m;ch.push(id)}})});
+  dlg.close();if(!ch.length){toast('Mã đã đồng bộ sẵn, không có gì để đổi');return}
+  save(ch,'');render();toast('Đã đổi mã cho '+ch.length+' dòng tài sản','Hoàn tác',()=>{Object.entries(cu).forEach(([id,o])=>{D.ts[id]=o});save(Object.keys(cu),'Đã hoàn tác đổi mã');render()},20000)}
 function openEd(id,kind,pre){kind=kind||LOAI_OF(id);const isNew=!id,x=Object.assign({},isNew?pre||{}:D[kind][id]);let t='',b='';
   if(kind==='ph'){const v=Object.values(D.ph);t=isNew?'Thêm phòng':'Sửa phòng';b=dl('dkhu',v.map(p=>p.khu))+dl('dtang',v.map(p=>p.tang))+dl('dtenp',v.filter(p=>!p.hl).map(p=>p.ten).concat(TENP))+fI('ten','Tên phòng *',x.ten,{w2:1,list:'dtenp'})+(isNew?fI('ma','Mã phòng',''):'<div class="fd"><label for="i-ma">Mã phòng</label><input id="i-ma" value="'+esc(x.ma||'')+'" disabled><small>Mã đã gắn với phòng, không đổi được.</small></div>')+fI('khu','Khu',x.khu,{list:'dkhu'})+fI('tang','Tầng',x.tang,{list:'dtang'})+fS('loai','Loại phòng',opts(Object.entries(LP),x.loai||'c'))+fI('ng','Người phụ trách',x.ng)+(isNew?'':'<div class="fd w2"><label for="i-cho">Vị trí trên sơ đồ</label><select id="i-cho" name="cho">'+rOpts('',x.w?'Giữ nguyên':'Chưa có, chọn ô để đặt vào').replace(new RegExp('<option value="'+id+'">[^<]*</option>'),'')+'</select><small>Chọn một phòng để đổi chỗ với phòng đó. Tài sản đi theo phòng.</small></div>')+fT('gc','Ghi chú',x.gc)}
   else if(kind==='ts'){t=isNew?'Thêm tài sản':'Sửa tài sản';const I=maIdx(id);b=dl2('dten',Object.values(D.ts).map(s=>[s.ten,maOf(s.ten,I)||'']).concat(...Object.values(MAU_L).map(L=>L.map(s=>[s[0],'']))))+dl2('dma',Object.keys(I.byMa).sort(vi).map(m=>[I.hien[m]||m,tenOf(m,I)]))+fI('ten','Tên tài sản *',x.ten,{w2:1,list:'dten'})+fS('ph','Phòng *',rOpts(x.ph,'— chọn phòng —'))+fS('nhom','Nhóm',opts(NHOM,x.nhom||NHOM[0]))+fS('tt','Tình trạng',opts(TT,x.tt||'','— chưa ghi —'))+fI('ma','Mã tài sản',x.ma,{list:'dma'})+fI('dd','Đặc điểm',x.dd)+fI('dvt','Đơn vị tính',x.dvt||'cái')+fI('sl','Số lượng *',x.sl,NB)+fI('hong','Trong đó hỏng',x.hong||'',NB)+fI('gia','Đơn giá (đ)',x.gia||'',NB)+fI('ngay','Ngày đưa vào dùng',x.ngay,{t:'date'})+fI('bh','Hạn bảo hành',x.bh,{t:'date'})+fT('gc','Ghi chú',x.gc)}
@@ -469,6 +489,7 @@ function openKiem(rid){const L=items(rid);DLG={kiem:rid,L};
 $('#dlgf').addEventListener('submit',e=>{e.preventDefault();if(!DLG)return;const G=DLG;
   if(G.imp){impApply();return}
   if(G.gop){gopApply(G.gop,G.gp);return}
+  if(G.dongma){dongMaApply(G.dongma);return}
   if(G.quick){const ids=[],I=maIdx(),coMa=Object.keys(I.byMa).length>0;G.L.forEach((t,i)=>{const n=num($('[data-q="'+i+'"]').value);if(!n)return;const id=uid('t-');let ma=I.loai?(t.ma||maOf(t.ten,I)):'';if(!ma&&coMa)ma=maMoi(t.ten,I);if(ma){const k=nrm(t.ten).trim();(I.byMa[MAC(ma)]=I.byMa[MAC(ma)]||{})[t.ten]=1;(I.byTen[k]=I.byTen[k]||{})[ma]=1}D.ts[id]={ph:G.quick,ten:t.ten,ma,nhom:t.nhom,dvt:t.dvt,sl:n,hong:0,tt:t.tt==='Hư hỏng'?'':t.tt||'',dd:t.dd||'',gc:''};ids.push(id)});if(!ids.length){toast('Chưa điền số lượng món nào');return}dlg.close();save(ids,'Đã thêm '+ids.length+' món');render();return}
   const fd=new FormData($('#dlgf')),o={};for(const [k,v] of fd.entries())o[k]=String(v).trim();
   if(G.kiem){if(!o.ngay){toast('Cần ngày kiểm kê');return}const ids=[],up=$('#kcap').checked,ct=G.L.map(([i,t],n)=>{const a=num($('[data-tt="'+n+'"]').value),b=Math.min(a,num($('[data-th="'+n+'"]').value)),r=[t.ten,t.dvt,t.sl||0,a,b];if(up&&D.ts[i]&&(a!==t.sl||b!==(t.hong||0))){D.ts[i].sl=a;D.ts[i].hong=b;ids.push(i)}return r});
@@ -568,6 +589,7 @@ document.addEventListener('click',async e=>{const T=e.target;
     else if(a==='zf')zoom(0);
     else if(a==='hl')selHL();
     else if(a==='gop')openGop();
+    else if(a==='dongma')openDongMa();
     else if(a==='addph'){const [k,t]=FL.split('|');openEd(null,'ph',{khu:k,tang:t})}
     else if(a==='addts')openEd(null,'ts',{ph:tab==='sd'?SELR:''});
     else if(a==='addsc')openEd(null,'sc');
@@ -597,6 +619,8 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.sl){doiSl(t.dataset.sl,num(t.value));return}
   if(t.dataset.f){const [a,b]=t.dataset.f.split('.');F[a][b]=t.value;render();return}
   if(t.id==='qfrom'&&DLG&&DLG.quick){openQuick(DLG.quick,t.value);return}
+  if(t.id==='dmcach'&&DLG&&DLG.dongma){openDongMa(t.value==='1');return}
+  if(t.id==='dmall'&&DLG&&DLG.dongma){document.querySelectorAll('[data-dc]').forEach(c=>c.checked=t.checked);return}
   if(DLG&&DLG.kind==='sc'){if(t.id==='i-ph')tsSel('');if(t.id==='i-tsid'&&D.ts[t.value])$('#i-ten').value=D.ts[t.value].ten}});
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){SELK='';setTab(b.dataset.t)}});
 
