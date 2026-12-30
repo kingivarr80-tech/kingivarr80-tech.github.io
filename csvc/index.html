@@ -332,7 +332,7 @@ function rSd(){const R=rooms();if(!R.length){$('#s-sd').innerHTML=trong();return
   const mw=$('.mapw'),sx=mw?mw.scrollLeft:0;$('#s-sd').innerHTML=o;datZoom();const m2=$('.mapw');if(m2)m2.scrollLeft=sx}
 function card(id){const p=D.ph[id],L=items(id),kk=lastKk(id),mo=Object.values(D.sc).filter(s=>s.ph===id&&s.st!==2).length;
   let h=prt('DANH MỤC TÀI SẢN PHÒNG: '+p.ten.toUpperCase(),flName(flKey(p)))+'<div class="card" id="rcard"><div class="rtop"><div><h2>'+esc(p.ten)+'</h2><small>'+esc(p.ma||'')+' · '+esc(flName(flKey(p)))+' · '+esc(LP[p.loai]||'')+(p.ng?' · phụ trách: '+esc(p.ng):'')+(kk?' · kiểm kê gần nhất '+dmy(kk):'')+(mo?' · '+mo+' phiếu sửa chưa xong':'')+'</small>'+(p.gc?'<small>'+esc(p.gc)+'</small>':'')+'</div><button class="btn sm noprint" type="button" data-ed="'+esc(id)+'">Sửa phòng</button><button class="btn sm noprint dx" type="button" data-a="dongcard" title="Đóng bảng phòng này">✕ Đóng</button></div>'+
-   '<div class="bar noprint"><button class="btn pri" type="button" data-a="quick">+ Thêm theo danh mục</button><button class="btn" type="button" data-a="addts">+ Tài sản khác</button><button class="btn" type="button" data-a="kiem"'+(L.length?'':' disabled')+'>Kiểm kê phòng</button>'+(L.length?'<button class="btn" type="button" data-a="gyph" title="Gợi ý đổi tên và mã cho mọi món trong phòng, xem trước rồi mới đổi">✨ Gợi ý tên, mã cả phòng</button>':'')+'<button class="btn" type="button" data-a="print">In</button></div>';
+   '<div class="bar noprint"><button class="btn pri" type="button" data-a="quick">+ Thêm theo danh mục</button><button class="btn" type="button" data-a="addts">+ Tài sản khác</button><button class="btn" type="button" data-a="kiem"'+(L.length?'':' disabled')+'>Kiểm kê phòng</button>'+(L.length?'<button class="btn" type="button" data-a="doin" title="Chọn nhiều món, chuyển cùng lúc sang phòng khác">⇄ Di dời nhiều món</button><button class="btn" type="button" data-a="gyph" title="Gợi ý đổi tên và mã cho mọi món trong phòng, xem trước rồi mới đổi">✨ Gợi ý tên, mã cả phòng</button>':'')+'<button class="btn" type="button" data-a="print">In</button></div>';
   if(!L.length)return h+'<p class="empty">Phòng này chưa có tài sản nào. Bấm “Thêm theo danh mục”, điền số lượng là xong.</p></div>';
   let g='',n=0;h+='<div class="tw"><table class="t"><thead><tr><th class="c">STT</th><th>Tài sản</th><th class="c">ĐVT</th><th class="r">Số lượng</th><th class="r">Hỏng</th><th>Tình trạng</th><th>Ghi chú</th><th class="noprint"></th></tr></thead><tbody>';
   L.forEach(([i,t])=>{if(t.nhom!==g){g=t.nhom;h+='<tr class="g"><td colspan="8">'+esc(g||'Khác')+'</td></tr>'}n++;
@@ -373,7 +373,7 @@ const fT=(k,lb,v)=>'<div class="fd w2"><label for="i-'+k+'">'+lb+'</label><texta
 const dl=(id,L)=>'<datalist id="'+id+'">'+[...new Set(L.filter(Boolean))].map(s=>'<option value="'+esc(s)+'">').join('')+'</datalist>';
 const NB={im:'numeric'};
 const stpB=d=>'<button type="button" class="stb" data-st="'+d+'" aria-label="'+(d<0?'Bớt 1':'Thêm 1')+'">'+(d<0?'−':'+')+'</button>';
-function stepAll(root){root.querySelectorAll('input[name=sl],input[name=hong],input[data-q],input[data-tt],input[data-th]').forEach(i=>{if(i.closest('.stp'))return;const w=document.createElement('span');w.className='stp';i.parentNode.insertBefore(w,i);w.insertAdjacentHTML('afterbegin',stpB(-1));w.appendChild(i);w.insertAdjacentHTML('beforeend',stpB(1));i.setAttribute('inputmode','numeric')})}
+function stepAll(root){root.querySelectorAll('input[name=sl],input[name=hong],input[data-q],input[data-tt],input[data-th],input[data-nq]').forEach(i=>{if(i.closest('.stp'))return;const w=document.createElement('span');w.className='stp';i.parentNode.insertBefore(w,i);w.insertAdjacentHTML('afterbegin',stpB(-1));w.appendChild(i);w.insertAdjacentHTML('beforeend',stpB(1));i.setAttribute('inputmode','numeric')})}
 function openDlg(t,b,ok,del,them){$('#dlgf').innerHTML='<div class="dhd"><h2>'+t+'</h2><div class="dhb">'+(them||'')+(del?'<button type="button" class="btn dang" data-a="dlgdel">Xóa</button>':'')+'<button type="submit" class="btn pri">'+ok+'</button><button type="button" class="btn dx" data-a="dlgx" title="Đóng, không lưu">✕ Hủy</button></div></div>'+b;stepAll($('#dlgf'));if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 /* ---------- mã & tên đồng bộ: chọn tên thì gợi ý mã, chọn mã thì điền tên ---------- */
 const MAC=v=>String(v||'').trim().toUpperCase();
@@ -519,30 +519,44 @@ function dongMaApply(L){const ch=[],cu={},M={},chon=i=>$('[data-dc="'+i+'"]').ch
   dlg.close();if(!ch.length){toast('Mã đã đồng bộ sẵn, không có gì để đổi');return}
   save(ch,'');render();toast('Đã đổi mã cho '+ch.length+' dòng tài sản','Hoàn tác',()=>{Object.entries(cu).forEach(([id,o])=>{D.ts[id]=o});save(Object.keys(cu),'Đã hoàn tác đổi mã');render()},20000)}
 /* ---------- di dời: chuyển một số lượng tài sản sang phòng khác hoặc phòng mới ---------- */
-function openDoi(id){const t=D.ts[id];if(!t)return;const src=t.ph,mo=rooms().filter(([i])=>i!==src),p=D.ph[src]||{};DLG={doi:id};
-  const op=floors().map(f=>{const L=mo.filter(([,q])=>flKey(q)===f);return L.length?'<optgroup label="'+esc(flName(f))+'">'+L.map(([i,q])=>'<option value="'+esc(i)+'">'+esc(q.ten)+'</option>').join('')+'</optgroup>':''}).join('');
+function openDoi(id){const t=D.ts[id];if(!t)return;const src=t.ph;DLG={doi:id};
   openDlg('Di dời: '+esc(t.ten),'<p class="hint">Đang ở <b>'+esc(rName(src))+'</b>: '+fmt(t.sl)+' '+esc(t.dvt||'')+(t.hong?', trong đó '+fmt(t.hong)+' hỏng':'')+(t.ma?' · mã '+esc(t.ma):'')+'.</p><div class="fg">'+
     fI('sl','Số lượng chuyển *',Math.min(1,t.sl||0),NB)+(t.hong?fI('hong','Trong đó hỏng chuyển',0,NB):'')+
-    '<div class="fd w2"><label for="i-den">Chuyển đến *</label><select id="i-den" name="den"><option value="">— chọn phòng —</option><option value="__moi">＋ Phòng mới…</option>'+op+'</select></div>'+
-    '<div id="pmoi" class="fg w2" hidden style="grid-column:1/-1">'+fI('pten','Tên phòng mới *','',{w2:1,list:'dtenp2'})+dl('dtenp2',Object.values(D.ph).filter(q=>!q.hl).map(q=>q.ten).concat(TENP))+fI('pkhu','Khu',p.khu||'',{list:'dkhu2'})+dl('dkhu2',Object.values(D.ph).map(q=>q.khu))+fI('ptang','Tầng',p.tang||'',{list:'dtang2'})+dl('dtang2',Object.values(D.ph).map(q=>q.tang))+'</div>'+
-    fI('ngay','Ngày di dời',today(),{t:'date'})+fI('lydo','Lý do / ghi chú','',{w2:1})+'</div>'+
+    denHtml(src)+'</div>'+
     (t.ls&&t.ls.length?'<p class="hint"><b>Lịch sử di dời:</b><br>'+t.ls.slice(-5).reverse().map(x=>esc(dmy(x.ngay))+': '+fmt(x.n)+' từ '+esc(x.tu)+' sang '+esc(x.den)+(x.gc?' ('+esc(x.gc)+')':'')).join('<br>')+'</p>':''),'Di dời')}
-function doiApply(id,o){const t=D.ts[id];if(!t){dlg.close();return}const n=num(o.sl),h=Math.min(n,Math.max(num(o.hong),(t.hong||0)-((t.sl||0)-n))); // phần còn lại không thể hỏng nhiều hơn số còn lại
-  if(!n){toast('Nhập số lượng chuyển');return}if(n>(t.sl||0)){toast('Phòng này chỉ có '+fmt(t.sl)+' '+(t.dvt||''));return}if(h>(t.hong||0)){toast('Số hỏng chuyển nhiều hơn số đang hỏng');return}
-  if(!o.den){toast('Chọn phòng chuyển đến');return}
-  const cu={},ids=[],nho=i=>{if(!(i in cu))cu[i]=D[LOAI_OF(i)][i]?JSON.parse(JSON.stringify(D[LOAI_OF(i)][i])):null;ids.push(i)};let den=o.den;
-  if(den==='__moi'){if(!o.pten){toast('Nhập tên phòng mới');return}const ma=maPhong(o.pkhu,o.ptang),v=nrm(o.pten).trim(),lo=(LOAI_TEN.find(x=>x[0].test(v))||[0,'f'])[1];den='r-'+ma;nho(den);
-    D.ph[den]={ma,ten:o.pten,khu:o.pkhu,tang:o.ptang,loai:lo,ng:'',gc:'',o:Math.max(-1,...Object.values(D.ph).map(q=>+q.o||0))+1}}
-  if(!D.ph[den]){toast('Phòng chuyển đến không còn');return}
-  const tu=rName(t.ph),toi=D.ph[den].ten,ghi={ngay:o.ngay||today(),n,h,tu,den:toi,gc:o.lydo||''},k=gk(t.ten);
+/* chuyển n món (h hỏng) của dòng id sang phòng den; nho() ghi lại bản cũ để hoàn tác */
+function chuyenMot(id,n,h,den,o,nho){const t=D.ts[id],tu=rName(t.ph),toi=D.ph[den].ten,ghi={ngay:o.ngay||today(),n,h,tu,den:toi,gc:o.lydo||''},k=gk(t.ten);
   let dich=Object.entries(D.ts).find(([i,x])=>i!==id&&x.ph===den&&gk(x.ten)===k&&nrm(x.dvt||'')===nrm(t.dvt||''));
   if(dich){const [di,x]=dich;nho(di);x.sl=(x.sl||0)+n;x.hong=(x.hong||0)+h;x.ls=(x.ls||[]).concat(ghi)}
   else{const di=uid('t-');nho(di);const chiTiet=t.ma&&maChiTiet(Object.assign({},t),id)===t.ma.trim();const x=Object.assign(JSON.parse(JSON.stringify(t)),{ph:den,sl:n,hong:h,ls:[ghi]});D.ts[di]=x;if(chiTiet)x.ma=maChiTiet({ten:x.ten,ph:den,nhom:x.nhom},di);dich=[di,x]}
   nho(id);t.sl-=n;t.hong=Math.max(0,(t.hong||0)-h);
   Object.entries(D.sc).forEach(([si,z])=>{if(z.tsid===id&&z.st!==2&&t.sl===0){nho(si);z.tsid=dich[0];z.ph=den}}); // phiếu sửa đang mở đi theo đồ
-  if(t.sl===0)delete D.ts[id];else t.ls=(t.ls||[]).concat(ghi);
-  dlg.close();SELR=den;FL=flKey(D.ph[den]);save([...new Set(ids)],'');render();
-  toast('Đã chuyển '+fmt(n)+' '+(t.dvt||'')+' '+t.ten+' sang '+toi+(t.sl===0?' (hết ở '+tu+')':''),'Hoàn tác',()=>{Object.entries(cu).forEach(([i,v])=>{const L=LOAI_OF(i);if(v)D[L][i]=v;else delete D[L][i]});SELR=cu[id]?cu[id].ph:SELR;save(Object.keys(cu),'Đã hoàn tác di dời');render()},20000)}
+  if(t.sl===0)delete D.ts[id];else t.ls=(t.ls||[]).concat(ghi);return {tu,toi,het:t.sl===0}}
+function phongDen(o,nho){let den=o.den;if(!den){toast('Chọn phòng chuyển đến');return null}
+  if(den==='__moi'){if(!o.pten){toast('Nhập tên phòng mới');return null}const ma=maPhong(o.pkhu,o.ptang),v=nrm(o.pten).trim(),lo=(LOAI_TEN.find(x=>x[0].test(v))||[0,'f'])[1];den='r-'+ma;nho(den);
+    D.ph[den]={ma,ten:o.pten,khu:o.pkhu,tang:o.ptang,loai:lo,ng:'',gc:'',o:Math.max(-1,...Object.values(D.ph).map(q=>+q.o||0))+1}}
+  if(!D.ph[den]){toast('Phòng chuyển đến không còn');return null}return den}
+const hongDi=(t,n,h)=>Math.min(n,Math.max(h,(t.hong||0)-((t.sl||0)-n))); // phần còn lại không thể hỏng nhiều hơn số còn lại
+function boNho(){const cu={},ids=[];return {cu,ids,nho:i=>{if(!(i in cu))cu[i]=D[LOAI_OF(i)][i]?JSON.parse(JSON.stringify(D[LOAI_OF(i)][i])):null;ids.push(i)}}}
+function xongDoi(B,den,msg,ve){dlg.close();SELR=den;FL=flKey(D.ph[den]);save([...new Set(B.ids)],'');render();
+  toast(msg,'Hoàn tác',()=>{Object.entries(B.cu).forEach(([i,v])=>{const L=LOAI_OF(i);if(v)D[L][i]=v;else delete D[L][i]});SELR=ve;save(Object.keys(B.cu),'Đã hoàn tác di dời');render()},20000)}
+function doiApply(id,o){const t=D.ts[id];if(!t){dlg.close();return}const n=num(o.sl),h=hongDi(t,n,num(o.hong));
+  if(!n){toast('Nhập số lượng chuyển');return}if(n>(t.sl||0)){toast('Phòng này chỉ có '+fmt(t.sl)+' '+(t.dvt||''));return}if(h>(t.hong||0)){toast('Số hỏng chuyển nhiều hơn số đang hỏng');return}
+  const B=boNho(),src=t.ph,ten=t.ten,dvt=t.dvt||'',den=phongDen(o,B.nho);if(!den)return;const r=chuyenMot(id,n,h,den,o,B.nho);
+  xongDoi(B,den,'Đã chuyển '+fmt(n)+' '+dvt+' '+ten+' sang '+r.toi+(r.het?' (hết ở '+r.tu+')':''),src)}
+/* di dời nhiều món cùng lúc */
+function denHtml(src){const p=D.ph[src]||{},mo=rooms().filter(([i])=>i!==src),op=floors().map(f=>{const L=mo.filter(([,q])=>flKey(q)===f);return L.length?'<optgroup label="'+esc(flName(f))+'">'+L.map(([i,q])=>'<option value="'+esc(i)+'">'+esc(q.ten)+'</option>').join('')+'</optgroup>':''}).join('');
+  return '<div class="fd w2"><label for="i-den">Chuyển đến *</label><select id="i-den" name="den"><option value="">— chọn phòng —</option><option value="__moi">＋ Phòng mới…</option>'+op+'</select></div>'+
+    '<div id="pmoi" class="fg w2" hidden style="grid-column:1/-1">'+fI('pten','Tên phòng mới *','',{w2:1,list:'dtenp2'})+dl('dtenp2',Object.values(D.ph).filter(q=>!q.hl).map(q=>q.ten).concat(TENP))+fI('pkhu','Khu',p.khu||'',{list:'dkhu2'})+dl('dkhu2',Object.values(D.ph).map(q=>q.khu))+fI('ptang','Tầng',p.tang||'',{list:'dtang2'})+dl('dtang2',Object.values(D.ph).map(q=>q.tang))+'</div>'+
+    fI('ngay','Ngày di dời',today(),{t:'date'})+fI('lydo','Lý do / ghi chú','',{w2:1})}
+function openDoiNhieu(rid){const L=items(rid);if(!L.length){toast('Phòng này chưa có tài sản');return}DLG={doin:rid,L:L.map(([i])=>i)};
+  openDlg('Di dời nhiều món: '+esc(rName(rid)),'<p class="hint">Tích các món cần chuyển và chỉnh số lượng. Tích mà chưa chỉnh thì chuyển hết. Đồ hỏng ở lại phòng cũ, trừ khi chuyển hết món đó.</p><p class="hint"><label class="cb" style="display:inline-flex"><input type="checkbox" id="dnall"> chọn tất cả (chuyển hết)</label></p><div class="tw"><table class="t dmt"><thead><tr><th></th><th>Tài sản</th><th class="r">Đang có</th><th>Số lượng chuyển</th></tr></thead><tbody>'+
+    L.map(([i,t],k)=>'<tr><td class="c"><input type="checkbox" data-nc="'+k+'" aria-label="Chọn '+esc(t.ten)+'"></td><td>'+esc(t.ten)+(t.ma?'<small>'+esc(t.ma)+'</small>':'')+'</td><td class="r">'+fmt(t.sl)+' '+esc(t.dvt||'')+(t.hong?'<small>'+fmt(t.hong)+' hỏng</small>':'')+'</td><td><input data-nq="'+k+'" value="" inputmode="numeric" placeholder="0" aria-label="Số lượng chuyển '+esc(t.ten)+'"></td></tr>').join('')+
+    '</tbody></table></div><div class="fg">'+denHtml(rid)+'</div>','Di dời các món đã chọn')}
+function doiNhieuApply(G,o){const D0=G.L.map((id,k)=>{const t=D.ts[id];if(!t||!$('[data-nc="'+k+'"]').checked)return null;const q=$('[data-nq="'+k+'"]').value.trim(),n=q===''?t.sl||0:num(q);return n?{id,n,t}:null}).filter(Boolean);
+  if(!D0.length){toast('Chưa chọn món nào, hoặc số lượng đang là 0');return}const qua=D0.find(x=>x.n>(x.t.sl||0));if(qua){toast(qua.t.ten+' chỉ có '+fmt(qua.t.sl)+' '+(qua.t.dvt||''));return}
+  const B=boNho(),den=phongDen(o,B.nho);if(!den)return;let tong=0;D0.forEach(x=>{chuyenMot(x.id,x.n,hongDi(x.t,x.n,0),den,o,B.nho);tong+=x.n});
+  xongDoi(B,den,'Đã chuyển '+D0.length+' món ('+fmt(tong)+' cái/bộ) sang '+D.ph[den].ten,G.doin)}
 /* ---------- gợi ý tên và mã cho cả phòng: xem trước, bỏ chọn, sửa, chỉ đổi khi bấm ---------- */
 function keGoiY(rid){const L=items(rid),cu={};L.forEach(([i,t])=>cu[i]={ten:t.ten,ma:t.ma});const R=[];
   try{L.forEach(([i,t])=>{const c=tenChuan(t.ten)||{ten:t.ten,tt:''};t.ten=c.ten;const m=maChiTiet({ten:c.ten,ph:rid,nhom:t.nhom,ma:cu[i].ma},i);t.ma=m;R.push({id:i,ten0:cu[i].ten,ma0:cu[i].ma||'',ten:c.ten,ma:m,tt:c.tt&&!D.ts[i].tt?c.tt:''})})}
@@ -580,6 +594,7 @@ $('#dlgf').addEventListener('submit',e=>{e.preventDefault();if(!DLG)return;const
   const fd=new FormData($('#dlgf')),o={};for(const [k,v] of fd.entries())o[k]=String(v).trim();
   if(G.doi){doiApply(G.doi,o);return}
   if(G.gyph){goiYPhongApply(G);return}
+  if(G.doin){doiNhieuApply(G,o);return}
   if(G.kiem){if(!o.ngay){toast('Cần ngày kiểm kê');return}const ids=[],up=$('#kcap').checked,ct=G.L.map(([i,t],n)=>{const a=num($('[data-tt="'+n+'"]').value),b=Math.min(a,num($('[data-th="'+n+'"]').value)),r=[t.ten,t.dvt,t.sl||0,a,b];if(up&&D.ts[i]&&(a!==t.sl||b!==(t.hong||0))){D.ts[i].sl=a;D.ts[i].hong=b;ids.push(i)}return r});
     const id=uid('k-');D.kk[id]={ngay:o.ngay,ph:G.kiem,ng:o.ng,ct,gc:o.gc};dlg.close();save(ids.concat(id),'Đã lưu kiểm kê'+(kkLech(D.kk[id])?', lệch '+kkLech(D.kk[id])+' loại':', khớp sổ'));render();return}
   const {kind,isNew}=G;let id=G.id;const thieu={ph:['ten'],ts:['ten','ph','sl'],sc:['ph','ten','ngay']}[kind].some(k=>!o[k]);if(thieu){toast('Cần điền ô có dấu *');return}
@@ -596,6 +611,7 @@ $('#dlgf').addEventListener('submit',e=>{e.preventDefault();if(!DLG)return;const
   dlg.close();save([id].concat(ids),isNew?'Đã thêm':'Đã lưu');render()});
 addEventListener('resize',datZoom);
 document.addEventListener('keydown',e=>{const g=(e.key==='Enter'||e.key===' ')&&e.target.closest&&e.target.closest('g[data-r],g[data-hl]');if(g){e.preventDefault();g.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.nq!=null&&DLG&&DLG.doin){const c=$('[data-nc="'+t.dataset.nq+'"]');if(c)c.checked=num(t.value)>0}});
 dlg.addEventListener('close',()=>{DLG=null});
 
 /* ---------- Excel ---------- */
@@ -676,6 +692,7 @@ document.addEventListener('click',async e=>{const T=e.target;
     else if(a==='zf')zoom(0);
     else if(a==='hl')selHL();
     else if(a==='gyph'&&SELR)openGoiYPhong(SELR);
+    else if(a==='doin'&&SELR)openDoiNhieu(SELR);
     else if(a==='ddoi'&&DLG&&DLG.id)openDoi(DLG.id);
     else if(a==='dongcard'){SELR='';render()}
     else if(a==='gop')openGop();
@@ -710,6 +727,8 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.sl){doiSl(t.dataset.sl,num(t.value));return}
   if(t.dataset.f){const [a,b]=t.dataset.f.split('.');F[a][b]=t.value;render();return}
   if(t.id==='qfrom'&&DLG&&DLG.quick){openQuick(DLG.quick,t.value);return}
+  if(t.id==='dnall'&&DLG&&DLG.doin){document.querySelectorAll('[data-nc]').forEach(c=>c.checked=t.checked);return}
+  if(t.dataset&&t.dataset.nq!=null&&DLG&&DLG.doin){const c=$('[data-nc="'+t.dataset.nq+'"]');if(c)c.checked=num(t.value)>0;return}
   if(t.id==='gyall'&&DLG&&DLG.gyph){document.querySelectorAll('[data-yc]').forEach(c=>c.checked=t.checked);return}
   if(t.id==='i-den'){const m=$('#pmoi');if(m)m.hidden=t.value!=='__moi';return}
   if(t.id==='dmcach'&&DLG&&DLG.dongma){openDongMa(t.value==='1');return}
