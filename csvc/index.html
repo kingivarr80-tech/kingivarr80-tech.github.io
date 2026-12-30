@@ -405,20 +405,18 @@ function vtTen(ten){const tach=t=>nrm(String(t||'').replace(/\d+/g,m=>' '+m+' ')
   let L=null;for(const [mau,cl] of [[0,0],[1,0],[1,1]]){const g=gon(W,mau,cl);if(!cung.some(x=>gon(x,mau,cl)===g)){L=g.split(' ');break}}if(!L)L=W;
   const hoa=x=>x.charAt(0).toUpperCase()+x.slice(1);let r=L.map(hoa).join('');if(r.length>14)r=hoa(L[0])+L.slice(1).map(x=>hoa(x.slice(0,4))).join('');return r.slice(0,16)}
 const VTN={'Nội thất':'NT','Máy móc thiết bị':'MM','Thiết bị văn phòng':'VP','Công cụ dụng cụ':'CC','Dụng cụ học tập':'HT','Khác':'KH'};
-/* mã theo kiểu anh Khải đang dùng: TIỀN TỐ PHÒNG _ TênMón, ví dụ "Phòng HT_GheXanhVuong", "Kho_T2_TH_BanHocSinh".
-   Tiền tố học từ mã đang có trong cùng phòng; phòng chưa có mã nào thì tự dựng (Phòng HT, Kho_T2, HL_T2, Lop3A). */
-function tienToPhong(p,pid){const M={};Object.values(D.ts).forEach(t=>{if(t.ph!==pid||!t.ma)return;const m=String(t.ma).trim(),i=m.lastIndexOf('_');if(i>0){const k=m.slice(0,i);M[k]=(M[k]||0)+1}});
-  const b=Object.entries(M).sort((a,c)=>c[1]-a[1])[0];if(b)return b[0];
-  const r=vtPhong0(p),v=nrm(p.ten||'').trim();let lb=p.hl?'HL':/^phong\s/.test(v)&&r.length<=4?'Phòng '+r:r==='KHO'?'Kho':r;
-  if(p.hl)return lb+'_'+(vtTang(p.tang)||'T');const cung=Object.entries(D.ph).filter(([i,q])=>i!==pid&&!q.hl&&vtPhong0(q)===r&&flKey(q)!==flKey(p));
-  if(cung.length&&vtTang(p.tang)){lb+='_'+vtTang(p.tang);if(cung.some(([,q])=>vtTang(q.tang)===vtTang(p.tang))&&vtKhu(p.khu))lb+='_'+vtKhu(p.khu)}return lb}
+/* mã theo kiểu anh Khải: TẦNG+PHÒNG viết liền _ TênMón, ví dụ TretHT_GheXanh, T2HCKT_BanLamViec; trùng thì thêm số: BanLamViec2 */
+const tangChu=t=>{const v=nrm(t||'');if(!v)return '';if(/tret/.test(v))return 'Tret';if(/lung/.test(v))return 'Lung';if(/mai|thuong/.test(v))return 'Mai';const d=v.match(/\d+/);return d?'T'+d[0]:''};
+function phongChu(p){if(!p)return '';if(p.hl)return 'HL';const W=nrm(p.ten||'').replace(/^phong\s+/,'').split(/[^a-z0-9]+/).filter(x=>x&&!/^(va|cua|cac|cho)$/.test(x));if(!W.length)return 'P';
+  if(W.length===1)return (W[0].charAt(0).toUpperCase()+W[0].slice(1,4));return W.map(x=>/^\d/.test(x)?x.toUpperCase():x[0].toUpperCase()).join('').slice(0,6)}
+const tienToPhong=(p,pid)=>tangChu(p.tang)+phongChu(p);
 function phanTen(ten,coCL){const W=nrm(String(ten||'').replace(/\d+/g,m=>' '+m+' ')).split(/[^a-z0-9]+/).filter(x=>x&&!/^(va|cua|cho|cac|loai|bo|moi|cu|hong)$/.test(x));if(!W.length)return 'TaiSan';
   const CLn=new Set(CL.map(nrm)),L=W.filter((w,i)=>i===0||coCL||!CLn.has(w)),hoa=x=>x.charAt(0).toUpperCase()+x.slice(1);let r=L.map(hoa).join('');if(r.length>18)r=hoa(L[0])+L.slice(1).map(x=>hoa(x.slice(0,4))).join('');return r.slice(0,22)}
 function maChiTiet(o,tru){const p=D.ph[o.ph]||{},c=tenChuan(o.ten),ten=c?c.ten:o.ten,pre=tienToPhong(p,o.ph),k=gk(ten);
   const da=new Map();Object.entries(D.ts).forEach(([i,t])=>{if(i!==tru&&t.ma)da.set(MAC(t.ma),t)});
   if(o.ma){const m=o.ma.trim(),t=da.get(MAC(m));if(!t&&m.startsWith(pre+'_')&&MAC(m).startsWith(MAC(pre+'_'+phanTen(ten,false))))return m}
   for(const cl of [false,true]){const m=pre+'_'+phanTen(ten,cl);if(!da.has(MAC(m)))return m}
-  const g=pre+'_'+phanTen(ten,true);let n=1,m;do{n++;m=g+'_'+n}while(da.has(MAC(m)));return m}
+  const g=pre+'_'+phanTen(ten,true);let n=1,m;do{n++;m=g+n}while(da.has(MAC(m)));return m}
 /* tên chuẩn: viết hoa chữ đầu, bỏ chữ chỉ tình trạng (mới, cũ, hỏng), khớp tên mẫu hoặc tên đang dùng nhiều nhất */
 const TTW={moi:'Mới',cu:'Cũ',hong:'Hư hỏng'},TEN_THEM=['Bình chữa cháy','Ghế chờ','Bảng thông báo','Camera','Thùng rác','Cây nước nóng lạnh','Chuông báo cháy','Đèn thoát hiểm','Đèn chiếu sáng','Kệ dép','Đồng hồ treo tường','Chậu cây','Quạt trần','Quạt treo tường','Quạt đứng','Máy lạnh','Tivi','Máy chiếu','Bàn học sinh','Ghế học sinh','Bàn giáo viên','Ghế giáo viên','Bảng viết','Tủ hồ sơ','Kệ sách','Máy tính','Máy in','Loa','Micro','Bàn làm việc','Ghế làm việc','Tủ quần áo','Giường','Nệm'];
 /* sắp tên theo một kiểu: loại + chất liệu + màu + đặc điểm (Ghế xanh nhựa vuông → Ghế nhựa xanh vuông) */
