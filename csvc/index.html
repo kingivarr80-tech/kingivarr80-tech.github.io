@@ -270,6 +270,32 @@ function hlDai(O,bx,by,br,bb,T,ngang){const m=9,lo=(ngang?bx:by)+12,hi=(ngang?br
 let HLB=null,HLG=[],BOQUA=0;
 /* ---------- chỉnh vị trí, kích thước phòng trên sơ đồ: kéo thân để dời, kéo cạnh để nới; mép tự hít vào mép phòng khác ---------- */
 let CHINH=false,KC=null;
+/* đối xứng một dãy phòng với dãy đối diện: mỗi phòng lấy x, w của phòng đối diện gần nhất */
+function dongDay(S,L){const ov=(a1,a2,b1,b2)=>Math.max(0,Math.min(a2,b2)-Math.max(a1,b1));return L.filter(r=>ov(r.y,r.y+r.h,S.y,S.y+S.h)>=Math.min(r.h,S.h)*.5)}
+function keDoiXung(sid){const S=D.ph[sid];if(!S||!S.w)return null;const ov=(a1,a2,b1,b2)=>Math.max(0,Math.min(a2,b2)-Math.max(a1,b1));
+  const L=Object.entries(D.ph).filter(([,r])=>r.w&&!r.hl&&r.loai!=='y'&&flKey(r)===flKey(S)).map(([id,r])=>Object.assign({id},r));
+  const A=dongDay(S,L),aid=new Set(A.map(r=>r.id));
+  const doi=L.filter(r=>!aid.has(r.id)&&ov(r.x,r.x+r.w,S.x,S.x+S.w)>=S.w*.4&&ov(r.y,r.y+r.h,S.y,S.y+S.h)===0).sort((a,b)=>Math.min(Math.abs(a.y-(S.y+S.h)),Math.abs(a.y+a.h-S.y))-Math.min(Math.abs(b.y-(S.y+S.h)),Math.abs(b.y+b.h-S.y)))[0];
+  if(!doi)return null;const B=dongDay(doi,L).filter(r=>!aid.has(r.id));
+  const cap=[];A.forEach(a=>B.forEach(b=>{const d=Math.abs(a.x+a.w/2-(b.x+b.w/2)),m=Math.min(a.w,b.w);if(d<Math.max(a.w,b.w)*.45&&Math.max(a.w,b.w)/m<1.7)cap.push([d,a,b])}));
+  cap.sort((u,v)=>u[0]-v[0]);const da=new Set,db=new Set,M=[];cap.forEach(([,a,b])=>{if(da.has(a.id)||db.has(b.id))return;da.add(a.id);db.add(b.id);M.push([a,b])});
+  return {M,A,doi}}
+function doiXungDay(){const k=keDoiXung(SELR);if(!k||!k.M.length){toast('Không tìm thấy dãy phòng đối diện để căn theo. Anh chọn một phòng nằm đối diện một dãy khác nhé.');return}
+  const cu={},ids=[];const giu=id=>{if(!cu[id]){cu[id]=Object.assign({},D.ph[id]);ids.push(id)}};
+  const M=k.M.slice().sort((u,v)=>u[1].x-v[1].x),n=M.length,x0=Math.min(...M.map(([,b])=>b.x)),x1=Math.max(...M.map(([,b])=>b.x+b.w)),w=Math.round((x1-x0)/n);
+  const H=Math.max(...M.flatMap(([a,b])=>[a.h,b.h])),Atren=D.ph[SELR].y<k.doi.y;
+  const Lall=Object.entries(D.ph).filter(([,r])=>r.w&&!r.hl&&r.loai!=='y'&&flKey(r)===flKey(D.ph[SELR])).map(([id,r])=>Object.assign({id},r));
+  const ghep=new Set(M.flatMap(([a,b])=>[a.id,b.id])),con=dongDay(D.ph[SELR],Lall).concat(dongDay(k.doi,Lall)).filter(r=>!ghep.has(r.id));
+  const day=M.flatMap(([a,b])=>[a,b]),cham=con.map(u=>({u,tr:day.filter(a=>Math.abs(u.x+u.w-a.x)<3).map(a=>a.id),ph:day.filter(a=>Math.abs(a.x+a.w-u.x)<3).map(a=>a.id)}));
+  M.forEach(([a,b],i)=>{const nx=x0+i*w,nw=i===n-1?x1-nx:w;[[a,Atren],[b,!Atren]].forEach(([r,tren])=>{const o=D.ph[r.id],ny=tren?o.y:o.y+o.h-H;if(o.x!==nx||o.w!==nw||o.y!==ny||o.h!==H){giu(r.id);o.x=nx;o.w=nw;o.y=ny;o.h=H}})});
+  const sua=ids.length;
+  cham.forEach(({u,tr,ph})=>{const r=D.ph[u.id];let a1=r.x,a2=r.x+r.w;const cung=day.filter(d=>dongDay(r,[d]).length);
+    cung.forEach(d=>{const q=D.ph[d.id],c=q.x+q.w/2,uc=(a1+a2)/2;if(tr.includes(d.id)||(uc<c&&a2>q.x&&a1<q.x+q.w))a2=q.x;if(ph.includes(d.id)||(uc>=c&&a1<q.x+q.w&&a2>q.x))a1=q.x+q.w});
+    const mau=cung.find(d=>Math.abs(d.y-u.y)<3&&Math.abs(d.h-u.h)<3),my=mau?D.ph[mau.id]:null;
+    if(a2-a1>=40&&(a1!==r.x||a2!==r.x+r.w||(my&&(my.y!==r.y||my.h!==r.h)))){giu(u.id);r.x=a1;r.w=a2-a1;if(my){r.y=my.y;r.h=my.h}}});
+  if(!ids.length){toast('Hai dãy này đã đối xứng, cùng kích thước rồi');return}
+  save(ids,'');render();toast('Đã cho '+(n*2)+' phòng cùng kích thước, thẳng cột hai dãy'+(ids.length>sua?', chỉnh mép '+(ids.length-sua)+' phòng sát bên':''),'Hoàn tác',()=>{ids.forEach(id=>D.ph[id]=cu[id]);save(ids,'Đã hoàn tác');render()},20000)}
+
 function khungChinh(p){const {x,y,w,h}=p,H=(k,cx,cy,cw,ch,cur)=>'<rect data-ke="'+k+'" x="'+(cx-cw/2).toFixed(1)+'" y="'+(cy-ch/2).toFixed(1)+'" width="'+cw+'" height="'+ch+'" rx="4" fill="#f2b705" stroke="'+NAVY+'" stroke-width="2" style="cursor:'+cur+';touch-action:none"/>';
   return '<g id="khung"><rect id="khr" data-ke="m" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="rgba(242,183,5,.18)" stroke="#f2b705" stroke-width="4" stroke-dasharray="14 8" style="cursor:move;touch-action:none"/>'+
     H('l',x,y+h/2,16,46,'ew-resize')+H('r',x+w,y+h/2,16,46,'ew-resize')+H('t',x+w/2,y,46,16,'ns-resize')+H('b',x+w/2,y+h,46,16,'ns-resize')+'<text id="khs" x="'+(x+w/2)+'" y="'+(y-14)+'" text-anchor="middle" font-size="13" font-weight="800" fill="#b45309"></text></g>'}
@@ -378,7 +404,7 @@ function rSd(){const R=rooms();if(!R.length){$('#s-sd').innerHTML=trong();return
   let o='<div class="kpis noprint">'+kpi('Phòng đã nhập tài sản',co+' / '+R.length,'<div class="pbar"><i style="width:'+Math.round(co*100/R.length)+'%"></i></div>')+kpi('Tổng tài sản',fmt(sl),'đơn vị đang theo dõi')+kpi('Đang hỏng',fmt(h),h?'phòng có nhãn đỏ trên sơ đồ':'không có',h?'bad':'ok')+kpi('Phiếu sửa chưa xong',mo,mo?'xem trong Báo hỏng, sửa chữa':'không có',mo?'wn':'ok')+'</div>';
   o+='<div class="bar noprint"><div class="fls">'+fs.map(f=>'<button type="button" class="fl'+(f===FL?' on':'')+'" data-fl="'+esc(f)+'">'+esc(flName(f))+'</button>').join('')+'</div><span class="sp"></span><button class="btn" type="button" data-a="addph">+ Phòng</button><button class="btn" type="button" data-a="imp">Nhập Excel</button><button class="btn" type="button" data-a="xlsx">Xuất Excel</button></div>';
   const L=R.filter(([,p])=>flKey(p)===FL),P=L.filter(([,p])=>p.w&&p.h),N=L.filter(([,p])=>!(p.w&&p.h)&&!p.hl),HL=L.find(([,p])=>p.hl),HM=HL&&M[HL[0]];
-  if(P.length)o+='<div class="sdk noprint"><div class="sdt"><h2>'+esc((FL.split('|')[1]?'Khu '+FL.split('|').join(' – '):FL.split('|')[0]))+'</h2><div class="lg2">'+Object.keys(LP).filter(k=>!'ys'.includes(k)&&L.some(([,p])=>p.loai===k)).map(k=>'<span><i style="background:'+MAUP[k]+'"></i>'+LP[k]+'</span>').join('')+'</div><button type="button" class="btn sm'+(HL&&HL[0]===SELR?' pri':'')+'" data-a="hl" title="Tài sản để ở hành lang của tầng này (bình chữa cháy, ghế chờ, đèn…). Cũng có thể bấm vào chỗ hành lang trên sơ đồ.">🚶 Hành lang'+(HM?' · '+fmt(HM.sl)+' món'+(HM.h?' · '+HM.h+' hỏng':''):'')+'</button><button type="button" class="btn sm'+(CHINH?' pri':'')+'" data-a="chinh" title="Kéo phòng để dời, kéo cạnh để nới hoặc thu, tự hít thẳng mép với phòng bên cạnh">'+(CHINH?'✓ Xong chỉnh':'📐 Chỉnh vị trí phòng')+'</button><div class="zm"><button type="button" data-a="zo" aria-label="Thu nhỏ">−</button><button type="button" data-a="zi" aria-label="Phóng to">+</button><button type="button" data-a="zf">Vừa khung</button></div></div><div class="mapw">'+veSoDo(P,M,HL)+'</div></div>';
+  if(P.length)o+='<div class="sdk noprint"><div class="sdt"><h2>'+esc((FL.split('|')[1]?'Khu '+FL.split('|').join(' – '):FL.split('|')[0]))+'</h2><div class="lg2">'+Object.keys(LP).filter(k=>!'ys'.includes(k)&&L.some(([,p])=>p.loai===k)).map(k=>'<span><i style="background:'+MAUP[k]+'"></i>'+LP[k]+'</span>').join('')+'</div><button type="button" class="btn sm'+(HL&&HL[0]===SELR?' pri':'')+'" data-a="hl" title="Tài sản để ở hành lang của tầng này (bình chữa cháy, ghế chờ, đèn…). Cũng có thể bấm vào chỗ hành lang trên sơ đồ.">🚶 Hành lang'+(HM?' · '+fmt(HM.sl)+' món'+(HM.h?' · '+HM.h+' hỏng':''):'')+'</button><button type="button" class="btn sm'+(CHINH?' pri':'')+'" data-a="chinh" title="Kéo phòng để dời, kéo cạnh để nới hoặc thu, tự hít thẳng mép với phòng bên cạnh">'+(CHINH?'✓ Xong chỉnh':'📐 Chỉnh vị trí phòng')+'</button>'+(CHINH&&SELR&&D.ph[SELR]&&!D.ph[SELR].hl&&flKey(D.ph[SELR])===FL?'<button type="button" class="btn sm" data-a="dxday" title="Các phòng trong dãy này và dãy đối diện sẽ cùng kích thước, thẳng cột với nhau">⇅ Đối xứng 2 dãy</button>':'')+'<div class="zm"><button type="button" data-a="zo" aria-label="Thu nhỏ">−</button><button type="button" data-a="zi" aria-label="Phóng to">+</button><button type="button" data-a="zf">Vừa khung</button></div></div><div class="mapw">'+veSoDo(P,M,HL)+'</div></div>';
   if(N.length)o+=(P.length?'':'<svg width="0" height="0" style="position:absolute" aria-hidden="true">'+SYM+'</svg>')+'<div class="tps noprint">'+N.map(([id,p])=>thePhong(id,p,M[id])).join('')+'</div>';
   o+=SELR?card(SELR):'<p class="empty noprint">Bấm vào một phòng để xem và nhập tài sản của phòng đó.</p>';
   const mw=$('.mapw'),sx=mw?mw.scrollLeft:0;$('#s-sd').innerHTML=o;datZoom();const m2=$('.mapw');if(m2)m2.scrollLeft=sx}
@@ -745,6 +771,7 @@ document.addEventListener('click',async e=>{const T=e.target;
     else if(a==='zo')zoom(.8);
     else if(a==='zf')zoom(0);
     else if(a==='hl')selHL();
+    else if(a==='dxday')doiXungDay();
     else if(a==='chinh'){CHINH=!CHINH;render();if(CHINH)toast('Bấm một phòng, rồi kéo thân để dời hoặc kéo ô vàng ở cạnh để nới, thu. Mép tự hít thẳng với phòng bên cạnh.')}
     else if(a==='gyph'&&SELR)openGoiYPhong(SELR);
     else if(a==='doin'&&SELR)openDoiNhieu(SELR);
