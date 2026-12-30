@@ -389,7 +389,7 @@ function mauTen(ten){const k=nrm(ten).trim();if(!k)return null;const t=Object.va
   for(const L of Object.values(MAU_L).concat(MAU.map(x=>x[1])))for(const x of L)if(nrm(x[0])===k)return {nhom:NHOM[NHX[x[2]]],dvt:x[1]};return null}
 const dl2=(id,L)=>{const S=new Set();return '<datalist id="'+id+'">'+L.filter(x=>x[0]&&!S.has(x[0])&&S.add(x[0])).map(x=>'<option value="'+esc(x[0])+'"'+(x[1]?' label="'+esc(x[1])+'"':'')+'>').join('')+'</datalist>'};
 function maHint(inp){let h=inp.parentNode.querySelector('.mah');if(!h){h=document.createElement('small');h.className='mah';inp.parentNode.appendChild(h)}return h}
-/* ---------- mã chi tiết: KHU-TẦNG-PHÒNG-NHÓM-TÊN-STT, ví dụ TH-T2-KHO-NT-BHS-01 ---------- */
+/* ---------- mã gọn: TẦNG+PHÒNG-TÊN+STT, ví dụ T2KHO-BHS01 ---------- */
 const BOT=/^(phong|khu|tang|va|cua|cho|cac|loai|bo|moi|cu|hong|tot|the|o)$/;
 function vtat(v,max){const w=nrm(v).split(/[^a-z0-9]+/).filter(x=>x&&!BOT.test(x));if(!w.length)return '';if(w.length===1)return (/^\d+$/.test(w[0])?w[0]:w[0].slice(0,max)).toUpperCase();return w.map(x=>/^\d+$/.test(x)?x:x[0]).join('').toUpperCase().slice(0,max)}
 const vtKhu=k=>vtat(k,3),vtTang=t=>{const v=nrm(t);if(!v)return '';if(/tret/.test(v))return 'TT';if(/lung/.test(v))return 'TL';if(/mai|thuong/.test(v))return 'TM';const d=v.match(/\d+/);return d?'T'+d[0]:vtat(t,3)};
@@ -397,9 +397,9 @@ const PK=[[/hanh lang/,'HL'],[/ve sinh|\bwc\b|toilet/,'WC'],[/\bkho\b/,'KHO'],[/
 function vtPhong(p){if(!p)return '';if(p.hl)return 'HL';const v=nrm(p.ten).trim(),l=v.match(/^lop\s*([a-z0-9.]+)/);if(l)return 'L'+l[1].replace(/\W/g,'').toUpperCase();const k=PK.find(x=>x[0].test(v));if(k)return k[1];
   const m=String(p.ma||'');if(m&&m.length<=4&&!/^P\d+$/.test(m)&&!p.hl)return m.toUpperCase();return vtat(p.ten,4)||'P'}
 const VTN={'Nội thất':'NT','Máy móc thiết bị':'MM','Thiết bị văn phòng':'VP','Công cụ dụng cụ':'CC','Dụng cụ học tập':'HT','Khác':'KH'};
-function maChiTiet(o,tru){const p=D.ph[o.ph]||{},pre=[vtKhu(p.khu),vtTang(p.tang),vtPhong(p),VTN[o.nhom]||'',vtat(o.ten,4)||'TS'].filter(Boolean).join('-'),re=new RegExp('^'+pre.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'-(\\d+)$','i');
+function maChiTiet(o,tru){const p=D.ph[o.ph]||{},pre=vtTang(p.tang)+vtPhong(p)+'-'+(vtat(String(o.ten||'').replace(/\d+/g,' '),3)||'TS'),re=new RegExp('^'+pre.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(\\d+)$','i');
   if(o.ma&&re.test(o.ma.trim()))return o.ma.trim();let n=0;const dung=new Set();Object.entries(D.ts).forEach(([i,t])=>{if(i===tru||!t.ma)return;dung.add(MAC(t.ma));const x=String(t.ma).trim().match(re);if(x)n=Math.max(n,+x[1])});
-  let m;do{n++;m=pre+'-'+String(n).padStart(2,'0')}while(dung.has(MAC(m)));return m}
+  let m;do{n++;m=pre+String(n).padStart(2,'0')}while(dung.has(MAC(m)));return m}
 /* tên chuẩn: viết hoa chữ đầu, bỏ chữ chỉ tình trạng (mới, cũ, hỏng), khớp tên mẫu hoặc tên đang dùng nhiều nhất */
 const TTW={moi:'Mới',cu:'Cũ',hong:'Hư hỏng'},TEN_THEM=['Bình chữa cháy','Ghế chờ','Bảng thông báo','Camera','Thùng rác','Cây nước nóng lạnh','Chuông báo cháy','Đèn thoát hiểm','Đèn chiếu sáng','Kệ dép','Đồng hồ treo tường','Chậu cây','Quạt trần','Quạt treo tường','Quạt đứng','Máy lạnh','Tivi','Máy chiếu','Bàn học sinh','Ghế học sinh','Bàn giáo viên','Ghế giáo viên','Bảng viết','Tủ hồ sơ','Kệ sách','Máy tính','Máy in','Loa','Micro','Bàn làm việc','Ghế làm việc','Tủ quần áo','Giường','Nệm'];
 function tenChuan(ten){const raw=String(ten||'').replace(/\s+/g,' ').trim();if(!raw)return null;let tt='';const W=raw.split(' ').filter((w,i,a)=>{const v=nrm(w).replace(/[^a-z]/g,'');if(i>0&&TTW[v]&&!(v==='hong'&&nrm(a[i-1])==='bong')){tt=TTW[v];return false}return true});
