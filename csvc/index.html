@@ -389,26 +389,34 @@ function mauTen(ten){const k=nrm(ten).trim();if(!k)return null;const t=Object.va
   for(const L of Object.values(MAU_L).concat(MAU.map(x=>x[1])))for(const x of L)if(nrm(x[0])===k)return {nhom:NHOM[NHX[x[2]]],dvt:x[1]};return null}
 const dl2=(id,L)=>{const S=new Set();return '<datalist id="'+id+'">'+L.filter(x=>x[0]&&!S.has(x[0])&&S.add(x[0])).map(x=>'<option value="'+esc(x[0])+'"'+(x[1]?' label="'+esc(x[1])+'"':'')+'>').join('')+'</datalist>'};
 function maHint(inp){let h=inp.parentNode.querySelector('.mah');if(!h){h=document.createElement('small');h.className='mah';inp.parentNode.appendChild(h)}return h}
-/* ---------- mã gọn: TẦNG+PHÒNG-TÊN+STT, ví dụ T2KHO-BHS01 ---------- */
+/* ---------- viết tắt dùng cho mã tài sản ---------- */
 const BOT=/^(phong|khu|tang|va|cua|cho|cac|loai|bo|moi|cu|hong|tot|the|o)$/;
 function vtat(v,max){const w=nrm(v).split(/[^a-z0-9]+/).filter(x=>x&&!BOT.test(x));if(!w.length)return '';if(w.length===1)return (/^\d+$/.test(w[0])?w[0]:w[0].slice(0,max)).toUpperCase();return w.map(x=>/^\d+$/.test(x)?x:x[0]).join('').toUpperCase().slice(0,max)}
 const vtKhu=k=>vtat(k,3),vtTang=t=>{const v=nrm(t);if(!v)return '';if(/tret/.test(v))return 'TT';if(/lung/.test(v))return 'TL';if(/mai|thuong/.test(v))return 'TM';const d=v.match(/\d+/);return d?'T'+d[0]:vtat(t,3)};
-const PK=[[/hanh lang/,'HL'],[/ve sinh|\bwc\b|toilet/,'WC'],[/\bkho\b/,'KHO'],[/cau thang/,'CT'],[/thu vien/,'TV'],[/y te/,'YT'],[/\bbep\b/,'BEP'],[/nha an/,'NA'],[/hoi truong/,'HTR'],[/hieu truong/,'HTG'],[/ke toan/,'KT'],[/giao vien/,'GV'],[/bao ve/,'BV'],[/tin hoc|vi tinh/,'TIN'],[/thi nghiem/,'TN'],[/am nhac|phong nhac/,'NHAC'],[/my thuat|phong ve/,'MT'],[/^san\b/,'SAN'],[/bai xe/,'BX']];
-function vtPhong(p){if(!p)return '';if(p.hl)return 'HL';const v=nrm(p.ten).trim(),l=v.match(/^lop\s*([a-z0-9.]+)/);if(l)return 'L'+l[1].replace(/\W/g,'').toUpperCase();const k=PK.find(x=>x[0].test(v));if(k)return k[1];
-  const m=String(p.ma||'');if(m&&m.length<=4&&!/^P\d+$/.test(m)&&!p.hl)return m.toUpperCase();return vtat(p.ten,4)||'P'}
+/* mã gọn, dễ đọc: PHÒNG-TÊN+SỐ, ví dụ HT-GNXV01 (Hiệu trưởng, Ghế nhựa xanh vuông); phòng trùng tên ở nhiều tầng thì thêm tầng: KHO.T2-BHS01 */
+const PK=[[/pho hieu truong/,'PHT'],[/hieu truong/,'HT'],[/hanh lang/,'HL'],[/ve sinh nam/,'WCNAM'],[/ve sinh nu/,'WCNU'],[/ve sinh|\bwc\b|toilet/,'WC'],[/\bkho\b/,'KHO'],[/cau thang/,'CT'],[/thu vien/,'TV'],[/y te/,'YT'],[/\bbep\b/,'BEP'],[/nha an/,'NA'],[/hoi truong/,'HOI'],[/ke toan/,'KT'],[/van thu/,'VT'],[/hanh chinh/,'HC'],[/giao vien/,'GV'],[/bao ve/,'BV'],[/tin hoc|vi tinh/,'TIN'],[/thi nghiem/,'TN'],[/am nhac|phong nhac/,'NHAC'],[/my thuat|phong ve/,'MT'],[/phong hop/,'HOP'],[/tu van|tam ly/,'TV'],[/^san\b/,'SAN'],[/bai xe/,'BX'],[/giat/,'GIAT'],[/stem/,'STEM'],[/tieng anh/,'TA']];
+function vtPhong0(p){if(!p)return '';if(p.hl)return 'HL';const v=nrm(p.ten).trim(),l=v.match(/^(lop|nha tre|mam|choi|la)\s*([a-z0-9.]+)?$/);if(l){const a={lop:'L',"nha tre":'NT',mam:'M',choi:'C',la:'LA'}[l[1]];return a+(l[2]?l[2].replace(/\W/g,'').toUpperCase():'')}
+  const k=PK.find(x=>x[0].test(v));if(k)return k[1];return vtat(p.ten,4)||'P'}
+function vtPhong(p,pid){const r=vtPhong0(p);if(p.hl)return r+'.'+(vtTang(p.tang)||'T');const cung=Object.entries(D.ph).filter(([i,q])=>i!==pid&&!q.hl&&vtPhong0(q)===r&&flKey(q)!==flKey(p));return cung.length&&vtTang(p.tang)?r+'.'+vtTang(p.tang):r}
+function vtTen(ten){const w=nrm(String(ten||'').replace(/\d+/g,' ')).split(/[^a-z]+/).filter(x=>x&&!/^(va|cua|cho|cac|loai|bo|moi|cu|hong)$/.test(x));if(!w.length)return 'TS';return (w.length===1?w[0].slice(0,4):w.map(x=>x[0]).join('').slice(0,5)).toUpperCase()}
 const VTN={'Nội thất':'NT','Máy móc thiết bị':'MM','Thiết bị văn phòng':'VP','Công cụ dụng cụ':'CC','Dụng cụ học tập':'HT','Khác':'KH'};
-function maChiTiet(o,tru){const p=D.ph[o.ph]||{},pre=vtTang(p.tang)+vtPhong(p)+'-'+(vtat(String(o.ten||'').replace(/\d+/g,' '),3)||'TS'),re=new RegExp('^'+pre.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(\\d+)$','i');
+function maChiTiet(o,tru){const p=D.ph[o.ph]||{},c=tenChuan(o.ten),pre=vtPhong(p,o.ph)+'-'+vtTen(c?c.ten:o.ten),re=new RegExp('^'+pre.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(\\d+)$','i');
   if(o.ma&&re.test(o.ma.trim()))return o.ma.trim();let n=0;const dung=new Set();Object.entries(D.ts).forEach(([i,t])=>{if(i===tru||!t.ma)return;dung.add(MAC(t.ma));const x=String(t.ma).trim().match(re);if(x)n=Math.max(n,+x[1])});
   let m;do{n++;m=pre+String(n).padStart(2,'0')}while(dung.has(MAC(m)));return m}
 /* tên chuẩn: viết hoa chữ đầu, bỏ chữ chỉ tình trạng (mới, cũ, hỏng), khớp tên mẫu hoặc tên đang dùng nhiều nhất */
 const TTW={moi:'Mới',cu:'Cũ',hong:'Hư hỏng'},TEN_THEM=['Bình chữa cháy','Ghế chờ','Bảng thông báo','Camera','Thùng rác','Cây nước nóng lạnh','Chuông báo cháy','Đèn thoát hiểm','Đèn chiếu sáng','Kệ dép','Đồng hồ treo tường','Chậu cây','Quạt trần','Quạt treo tường','Quạt đứng','Máy lạnh','Tivi','Máy chiếu','Bàn học sinh','Ghế học sinh','Bàn giáo viên','Ghế giáo viên','Bảng viết','Tủ hồ sơ','Kệ sách','Máy tính','Máy in','Loa','Micro','Bàn làm việc','Ghế làm việc','Tủ quần áo','Giường','Nệm'];
+/* sắp tên theo một kiểu: loại + chất liệu + màu + đặc điểm (Ghế xanh nhựa vuông → Ghế nhựa xanh vuông) */
+const CL=['nhựa','gỗ','inox','sắt','nhôm','thép','kính','mica','vải','da','composite','tre','mây','đá','nhua','inox','sat','nhom','thep','mica','vai','composite'],MAU2=['xanh','đỏ','vàng','trắng','đen','hồng','cam','tím','nâu','xám','ghi','kem','bạc','be','xanh','vang','trang','tim','nau','xam','kem'],MAUP2=['lá','dương','lam','ngọc','rêu','đậm','nhạt','la','duong','lam','ngoc','reu','dam','nhat'];
+function sapTen(t){const W=String(t||'').split(' ');if(W.length<3)return t;const lo=x=>x.normalize('NFC').toLowerCase();let i=1;while(i<W.length&&!CL.includes(lo(W[i]))&&!MAU2.includes(lo(W[i])))i++;if(i>=W.length-0&&i===W.length)return t;
+  const loai=W.slice(0,i),cl=[],mau=[],khac=[];for(let j=i;j<W.length;j++){const x=lo(W[j]);if(CL.includes(x)&&!(x==='kính'&&j===0))cl.push(W[j]);else if(MAU2.includes(x)){mau.push(W[j]);while(j+1<W.length&&MAUP2.includes(lo(W[j+1])))mau.push(W[++j])}else khac.push(W[j])}
+  return loai.concat(cl,mau,khac).join(' ')}
 function tenChuan(ten){const raw=String(ten||'').replace(/\s+/g,' ').trim();if(!raw)return null;let tt='';const W=raw.split(' ').filter((w,i,a)=>{const v=nrm(w).replace(/[^a-z]/g,'');if(i>0&&TTW[v]&&!(v==='hong'&&nrm(a[i-1])==='bong')){tt=TTW[v];return false}return true});
   const goc=W.join(' '),k=gk(goc),dem={};Object.values(D.ts).forEach(t=>{const v=t.ten.replace(/\s+/g,' ').trim();if(gk(v)===k)dem[v]=(dem[v]||0)+1});
   const mau=[].concat(...Object.values(MAU_L),...MAU.map(x=>x[1])).map(x=>x[0]).concat(TEN_THEM),coDau=t=>/[^\x00-\x7f]/.test(t),hoaHet=t=>/[A-ZÀ-Ỹ]/.test(t)&&t===t.toUpperCase(),hoa=t=>!hoaHet(t)&&(t===t.charAt(0).toUpperCase()+t.slice(1).toLowerCase()||t.split(' ').slice(1).every(w=>w===w.toLowerCase()||w.length<=4&&w===w.toUpperCase()));
   let c=mau.find(t=>gk(t)===k)||Object.keys(dem).filter(t=>coDau(t)&&hoa(t)).sort((a,b)=>dem[b]-dem[a])[0];
   if(!c){const m=mau.find(t=>giongG(gk(t),k)===2);if(m)c=m}
   if(!c){const w=goc.split(' '),hh=hoaHet(goc);c=w.map((x,i)=>i===0?x.charAt(0).toUpperCase()+x.slice(1).toLowerCase():(!hh&&x.length<=4&&x===x.toUpperCase()&&/[A-Z]/.test(x)?x:x.toLowerCase())).join(' ')}
-  return {ten:c,tt}}
+  return {ten:sapTen(c),tt}}
 function maHint2(inp,cls){let h=inp.parentNode.querySelector('.'+cls);if(!h){h=document.createElement('small');h.className='gy '+cls;inp.parentNode.appendChild(h)}return h}
 /* form tài sản: gợi ý tên chuẩn dưới ô tên, gợi ý mã chi tiết dưới ô mã; chỉ đổi khi bấm Dùng */
 function tsWire(id){const ten=$('#i-ten'),ma=$('#i-ma');if(!ten||!ma)return;const gt=maHint2(ten,'gyt'),gm=maHint2(ma,'gym'),tay=new Set(),biet=new Set(Object.values(D.ts).map(t=>nrm(t.ten).trim()));let auto=!ma.value.trim();
@@ -416,7 +424,7 @@ function tsWire(id){const ten=$('#i-ten'),ma=$('#i-ma');if(!ten||!ma)return;cons
   const dien=()=>{const x=mauTen(ten.value);if(!x)return;if(x.nhom&&!tay.has('nhom'))$('#i-nhom').value=x.nhom;if(x.dvt&&!tay.has('dvt'))$('#i-dvt').value=x.dvt;if(x.gia&&!tay.has('gia')&&!$('#i-gia').value)$('#i-gia').value=x.gia};
   const goiMa=()=>maChiTiet({ten:(tenChuan(ten.value)||{}).ten||ten.value,ph:$('#i-ph').value,nhom:$('#i-nhom').value,ma:ma.value},id);
   const ve=()=>{const t=ten.value.trim(),c=tenChuan(t),m=ma.value.trim();
-    gt.innerHTML=c&&(c.ten!==t||c.tt)?'Tên gợi ý: <b>'+esc(c.ten)+'</b>'+(c.tt?' · tình trạng “'+esc(c.tt)+'”':'')+' <button type="button" class="btn xs" data-gyt="1">Dùng</button>':'';
+    gt.innerHTML=c&&(c.ten!==t||c.tt)?'Tên gợi ý: <b>'+esc(c.ten)+'</b>'+(c.tt?' · tình trạng “'+esc(c.tt)+'”':'')+' <button type="button" class="btn xs" data-gyt="1">Dùng</button>':t?'<span style="color:#2e7d4f">✓ Tên đã đúng kiểu chuẩn</span>':'Đặt tên theo kiểu: loại + chất liệu + màu + đặc điểm, ví dụ Ghế nhựa xanh vuông';
     const g=t&&$('#i-ph').value?goiMa():'',trung=m&&Object.entries(D.ts).find(([i,x])=>i!==id&&x.ma&&MAC(x.ma)===MAC(m));
     gm.innerHTML=(trung?'<b style="color:#b45309">Mã này đã có ở “'+esc(trung[1].ten)+'” ('+esc(rName(trung[1].ph))+')</b><br>':'')+(g&&g!==m?'Mã gợi ý: <b>'+esc(g)+'</b> <button type="button" class="btn xs" data-gym="1">Dùng</button>':!t?'Gõ tên và chọn phòng, mã sẽ được gợi ý':'')};
   const doiTen=()=>{if(ten.value.trim()){dien();if(auto&&$('#i-ph').value)ma.value=goiMa()}ve()};
