@@ -69,7 +69,7 @@ table.t{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;font
 dialog{border:0;border-top:4px solid var(--gold);border-radius:14px;padding:0;width:min(720px,95vw);max-height:92vh;background:var(--bg);color:var(--ink);box-shadow:0 24px 70px rgba(0,0,0,.3)}
 dialog::backdrop{background:rgba(9,35,79,.5)}
 dialog form{padding:18px 20px}
-.dbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}.dbar .sp{flex:1}
+.dbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}.dbar .sp{flex:1}.dhd{position:sticky;top:-18px;z-index:3;display:flex;align-items:center;gap:10px;margin:-18px -20px 12px;padding:12px 20px;background:var(--bg);border-bottom:1px solid var(--line)}.dhd h2{flex:1;margin:0;font-size:18px}.dx{flex:none;font-weight:700}.dbar{position:sticky;bottom:-18px;z-index:3;margin:12px -20px -18px;padding:10px 20px;background:var(--bg);border-top:1px solid var(--line)}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0c306e;color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:99;display:flex;gap:12px;align-items:center;max-width:92vw}
 #toast button{background:none;border:0;color:var(--gold);font-weight:800;cursor:pointer;text-decoration:underline}
 #login{max-width:380px;margin:60px auto;border:1px solid var(--line);border-radius:16px;padding:24px;background:var(--bg)}
@@ -331,7 +331,7 @@ function rSd(){const R=rooms();if(!R.length){$('#s-sd').innerHTML=trong();return
   o+=SELR?card(SELR):'<p class="empty noprint">Bấm vào một phòng để xem và nhập tài sản của phòng đó.</p>';
   const mw=$('.mapw'),sx=mw?mw.scrollLeft:0;$('#s-sd').innerHTML=o;datZoom();const m2=$('.mapw');if(m2)m2.scrollLeft=sx}
 function card(id){const p=D.ph[id],L=items(id),kk=lastKk(id),mo=Object.values(D.sc).filter(s=>s.ph===id&&s.st!==2).length;
-  let h=prt('DANH MỤC TÀI SẢN PHÒNG: '+p.ten.toUpperCase(),flName(flKey(p)))+'<div class="card" id="rcard"><div class="rtop"><div><h2>'+esc(p.ten)+'</h2><small>'+esc(p.ma||'')+' · '+esc(flName(flKey(p)))+' · '+esc(LP[p.loai]||'')+(p.ng?' · phụ trách: '+esc(p.ng):'')+(kk?' · kiểm kê gần nhất '+dmy(kk):'')+(mo?' · '+mo+' phiếu sửa chưa xong':'')+'</small>'+(p.gc?'<small>'+esc(p.gc)+'</small>':'')+'</div><button class="btn sm noprint" type="button" data-ed="'+esc(id)+'">Sửa phòng</button></div>'+
+  let h=prt('DANH MỤC TÀI SẢN PHÒNG: '+p.ten.toUpperCase(),flName(flKey(p)))+'<div class="card" id="rcard"><div class="rtop"><div><h2>'+esc(p.ten)+'</h2><small>'+esc(p.ma||'')+' · '+esc(flName(flKey(p)))+' · '+esc(LP[p.loai]||'')+(p.ng?' · phụ trách: '+esc(p.ng):'')+(kk?' · kiểm kê gần nhất '+dmy(kk):'')+(mo?' · '+mo+' phiếu sửa chưa xong':'')+'</small>'+(p.gc?'<small>'+esc(p.gc)+'</small>':'')+'</div><button class="btn sm noprint" type="button" data-ed="'+esc(id)+'">Sửa phòng</button><button class="btn sm noprint dx" type="button" data-a="dongcard" title="Đóng bảng phòng này">✕ Đóng</button></div>'+
    '<div class="bar noprint"><button class="btn pri" type="button" data-a="quick">+ Thêm theo danh mục</button><button class="btn" type="button" data-a="addts">+ Tài sản khác</button><button class="btn" type="button" data-a="kiem"'+(L.length?'':' disabled')+'>Kiểm kê phòng</button><button class="btn" type="button" data-a="print">In</button></div>';
   if(!L.length)return h+'<p class="empty">Phòng này chưa có tài sản nào. Bấm “Thêm theo danh mục”, điền số lượng là xong.</p></div>';
   let g='',n=0;h+='<div class="tw"><table class="t"><thead><tr><th class="c">STT</th><th>Tài sản</th><th class="c">ĐVT</th><th class="r">Số lượng</th><th class="r">Hỏng</th><th>Tình trạng</th><th>Ghi chú</th><th class="noprint"></th></tr></thead><tbody>';
@@ -374,7 +374,7 @@ const dl=(id,L)=>'<datalist id="'+id+'">'+[...new Set(L.filter(Boolean))].map(s=
 const NB={im:'numeric'};
 const stpB=d=>'<button type="button" class="stb" data-st="'+d+'" aria-label="'+(d<0?'Bớt 1':'Thêm 1')+'">'+(d<0?'−':'+')+'</button>';
 function stepAll(root){root.querySelectorAll('input[name=sl],input[name=hong],input[data-q],input[data-tt],input[data-th]').forEach(i=>{if(i.closest('.stp'))return;const w=document.createElement('span');w.className='stp';i.parentNode.insertBefore(w,i);w.insertAdjacentHTML('afterbegin',stpB(-1));w.appendChild(i);w.insertAdjacentHTML('beforeend',stpB(1));i.setAttribute('inputmode','numeric')})}
-function openDlg(t,b,ok,del){$('#dlgf').innerHTML='<h2>'+t+'</h2>'+b+'<div class="dbar">'+(del?'<button type="button" class="btn dang" data-a="dlgdel">Xóa</button>':'')+'<span class="sp"></span><button type="button" class="btn" data-a="dlgx">Hủy</button><button type="submit" class="btn pri">'+ok+'</button></div>';stepAll($('#dlgf'));if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
+function openDlg(t,b,ok,del){$('#dlgf').innerHTML='<div class="dhd"><h2>'+t+'</h2><button type="button" class="btn dx" data-a="dlgx" title="Đóng, không lưu">✕ Hủy</button></div>'+b+'<div class="dbar">'+(del?'<button type="button" class="btn dang" data-a="dlgdel">Xóa</button>':'')+'<span class="sp"></span><button type="submit" class="btn pri">'+ok+'</button></div>';stepAll($('#dlgf'));if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 /* ---------- mã & tên đồng bộ: chọn tên thì gợi ý mã, chọn mã thì điền tên ---------- */
 const MAC=v=>String(v||'').trim().toUpperCase();
 function maIdx(tru){const byTen={},byMa={},hien={};Object.entries(D.ts).forEach(([id,t])=>{if(id===tru)return;const m=MAC(t.ma),k=nrm(t.ten).trim();if(!m||!k)return;hien[m]=t.ma.trim();(byTen[k]=byTen[k]||{})[t.ma.trim()]=(byTen[k][t.ma.trim()]||0)+1;(byMa[m]=byMa[m]||{})[t.ten]=(byMa[m][t.ten]||0)+1});
@@ -588,6 +588,7 @@ document.addEventListener('click',async e=>{const T=e.target;
     else if(a==='zo')zoom(.8);
     else if(a==='zf')zoom(0);
     else if(a==='hl')selHL();
+    else if(a==='dongcard'){SELR='';render()}
     else if(a==='gop')openGop();
     else if(a==='dongma')openDongMa();
     else if(a==='addph'){const [k,t]=FL.split('|');openEd(null,'ph',{khu:k,tang:t})}
