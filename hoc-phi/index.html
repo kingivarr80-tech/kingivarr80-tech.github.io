@@ -544,7 +544,8 @@ function drawBar(LS){
 const inC=rows.filter(x=>!C||x.c===C),n=(a,fn)=>a.filter(fn).length;
 chips($('cc'),[['','Tất cả · '+rows.length],...CL.map(c=>[c,c+' · '+n(rows,r=>r.c===c)])],()=>C,v=>C=v,'Lớp');
 $('cc').querySelectorAll('button[data-v]').forEach(b=>{if(b.dataset.v)b.style.setProperty('--k','var(--k'+ci(b.dataset.v)+')')});
-chips($('sc'),[['','Tất cả'],['no','Chưa đóng · '+n(inC,x=>{const t=st(x);return t==='no'||t==='part'})],['ok','Đã đóng · '+n(inC,x=>st(x)==='ok')],['na','Chưa chốt · '+n(inC,x=>st(x)==='na')],['nd','Nợ · '+n(inC,x=>dbt(x)>0)],['ht','🧪 Học thử · '+n(inC,x=>!!x.trial)]],()=>S,v=>S=v,'Trạng thái');
+{const cc=$('cc'),oc=cc.onclick;cc.insertAdjacentHTML('beforeend',`<button type="button" data-ht class="${S==='ht'?'on':''}" style="--k:#d97706" title="Chỉ xem các em học thử">🧪 Học thử · ${n(inC,x=>!!x.trial)}</button>`);cc.onclick=e=>{if(e.target.closest('[data-ht]')){S=S==='ht'?'':'ht';draw();return}if(oc)oc(e)}}
+chips($('sc'),[['','Tất cả'],['no','Chưa đóng · '+n(inC,x=>{const t=st(x);return t==='no'||t==='part'})],['ok','Đã đóng · '+n(inC,x=>st(x)==='ok')],['na','Chưa chốt · '+n(inC,x=>st(x)==='na')],['nd','Nợ · '+n(inC,x=>dbt(x)>0)]],()=>S,v=>S=v,'Trạng thái');
 $('fc').innerHTML=FL.map(([v,l])=>`<option value="${v}" ${v===F?'selected':''}>${v?l+' · '+n(inC,x=>mf(x,v)):'Lọc thêm…'}</option>`).join('');
 
 $('clr').hidden=!(C||S||F||LT||Q);
