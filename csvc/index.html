@@ -298,7 +298,13 @@ function hlPhong(){const [k,t]=FL.split('|');let id=Object.keys(D.ph).find(i=>D.
 function bamHL(e,el){if(el.closest('g.hlx')){if(Date.now()-BOQUA<500)return;const k=el.closest('g.hlx').dataset.hk,g=k!=null?HLG[+k]:null;if(g&&g.ids.length===1&&D.ts[g.ids[0]]){openEd(g.ids[0]);return}selHL();return}
   const p=e&&e.clientX?svgPt(el.ownerSVGElement||el.closest('svg'),e.clientX,e.clientY):null;if(!trongHL(p)){selHL();return}
   const id=hlPhong();SELR=id;render();openEd(null,'ts',{ph:id,vx:Math.round(p.x),vy:Math.round(p.y)})}
-function veSoDo(P,M,HL){const ngoai=p=>/bao ve/.test(nrm(p.ten)),T=P.filter(([,p])=>p.loai!=='y'&&!ngoai(p)),B0=T.length?T:P;
+/* sân nằm giữa các dãy phòng thì vẽ cân giữa khoảng trống (chỉ khi vẽ, không đổi dữ liệu) */
+function canSan(P){const N=P.filter(([,p])=>p.loai!=='y'&&!p.hl);return P.map(([id,p])=>{if(p.loai!=='y'||/xe/.test(nrm(p.ten)))return [id,p];const {x,y,w,h}=p,q=Object.assign({},p);
+  const doc=N.filter(([,r])=>r.y<y+h&&r.y+r.h>y).map(([,r])=>r),ngang=N.filter(([,r])=>r.x<x+w&&r.x+r.w>x).map(([,r])=>r);
+  const L=Math.max(-Infinity,...doc.filter(r=>r.x+r.w<=x+8).map(r=>r.x+r.w)),R=Math.min(Infinity,...doc.filter(r=>r.x>=x+w-8).map(r=>r.x));
+  const T=Math.max(-Infinity,...ngang.filter(r=>r.y+r.h<=y+8).map(r=>r.y+r.h)),B=Math.min(Infinity,...ngang.filter(r=>r.y>=y+h-8).map(r=>r.y));
+  if(isFinite(L)&&isFinite(R)&&R-L>w)q.x=Math.round((L+R)/2-w/2);if(isFinite(T)&&isFinite(B)&&B-T>h)q.y=Math.round((T+B)/2-h/2);return [id,q]})}
+function veSoDo(P,M,HL){P=canSan(P);const ngoai=p=>/bao ve/.test(nrm(p.ten)),T=P.filter(([,p])=>p.loai!=='y'&&!ngoai(p)),B0=T.length?T:P;
   const bx=Math.min(...B0.map(([,p])=>p.x)),by=Math.min(...B0.map(([,p])=>p.y)),br=Math.max(...B0.map(([,p])=>p.x+p.w)),bb=Math.max(...B0.map(([,p])=>p.y+p.h)),cx=(bx+br)/2,cy=(by+bb)/2;
   const vx=Math.min(bx-62,...P.map(([,p])=>p.x-14)),vy=by-46,vr=Math.max(br+62,...P.map(([,p])=>p.x+p.w+14)),vb=Math.max(bb+46,...P.map(([,p])=>p.y+p.h+18));
   let o='<svg class="sdv" viewBox="'+[vx,vy,vr-vx,vb-vy].join(' ')+'" role="group" aria-label="Sơ đồ '+esc(flName(FL))+'">'+SYM;
