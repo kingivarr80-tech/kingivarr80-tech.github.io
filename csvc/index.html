@@ -202,7 +202,14 @@ async function load(){sync('Đang tải…');
   catch(e){if(e instanceof NoSrv||e.message==='mạng'){MODE=e instanceof NoSrv?'loc':'off';let C=null;try{C=JSON.parse(LS.g('cs-cache')||'null')}catch(x){}
       D=C&&C.ph?C:fromList([]);sync(MODE==='off'?'Không kết nối được máy chủ · đang dùng dữ liệu trên máy này':'',MODE==='off')}
     else{$('#main').hidden=false;$('#setup').innerHTML='';$('#s-'+tab).innerHTML='<p class="empty">'+esc(e.message)+'.<br>Nhờ quản trị cấp quyền trong Thiết lập → Tài khoản &amp; phân quyền (nhóm Cơ sở vật chất).</p>';sync('Không tải được: '+e.message,true);return}}
-  loaded=true;$('#main').hidden=false;setupBox();render()}
+  loaded=true;$('#main').hidden=false;setupBox();const b3=MODE!=='off'?apBan3():0;if(b3)FL='Mầm non|Tầng trệt';render();
+  if(b3)toast('Đã áp bố cục khu Mầm non bản 3','Hoàn tác',()=>{b3.ids.forEach(id=>D.ph[id]=b3.cu[id]);D.ph['r-MN0-27'].bt3=1;save(b3.ids,'Đã hoàn tác');render()},20000)}
+/* Khải duyệt "Áp bản 3" ngày 31/12/2026: đặt lại vị trí phòng khu Mầm non tầng trệt một lần, theo mã phòng. Cờ bt3 trên Sân để không chạy lại. */
+const MN_B3={"r-MN0-05":[258,128,108,158],"r-MN0-06":[360,128,78,158],"r-MN0-07":[432,128,190,158],"r-MN0-08":[616,128,190,158],"r-MN0-09":[800,128,190,158],"r-MN0-10":[984,128,190,158],"r-MN0-11":[1168,128,108,158],"r-MN0-12":[1270,128,64,158],"r-MN0-13":[1328,128,98,158],"r-MN0-14":[1420,128,98,158],"r-MN0-15":[1328,342,190,142],"r-MN0-16":[1328,478,190,148],"r-MN0-17":[1328,596,92,48],"r-MN0-19":[258,690,108,158],"r-MN0-20":[360,690,78,158],"r-MN0-21":[432,690,190,158],"r-MN0-22":[616,690,190,158],"r-X01":[800,690,190,158],"r-MN0-24":[984,690,190,158],"r-MN0-25":[1168,690,108,158],"r-MN0-18":[1328,690,190,158]};
+function apBan3(){const san=D.ph['r-MN0-27'];if(!san||san.bt3)return 0;const ids=Object.keys(MN_B3).filter(id=>D.ph[id]);if(ids.length<15)return 0;
+  const cu={};ids.concat(['r-MN0-27']).forEach(id=>cu[id]=Object.assign({},D.ph[id]));
+  ids.forEach(id=>{const [x,y,w,h]=MN_B3[id];Object.assign(D.ph[id],{x,y,w,h})});
+  const k=D.ph['r-MN0-18'];if(k){k.ktl=1;k.cua='tr'}san.bt3=1;const all=ids.concat(['r-MN0-27']);save(all,'');return {ids:all,cu}}
 function setupBox(){const b=$('#setup');if(MODE!=='loc'){b.innerHTML='';return}
   b.innerHTML='<div class="warnbox noprint"><b>Máy chủ chưa có phần Cơ sở vật chất.</b> Số liệu đang lưu tạm trên trình duyệt này'+(qLen()?' ('+qLen()+' thay đổi chờ gửi)':'')+', máy khác chưa thấy. Bật máy chủ xong, số liệu tự chuyển lên.'+
    (isAdmin()?'<details'+(Object.keys(D.ph).length?'':' open')+'><summary>Cách bật (làm một lần)</summary><ol><li>Mở dự án Apps Script của Robot chợ (tài khoản kingivarr80), bấm <b>+</b> cạnh Tệp → <b>Tập lệnh</b>, đặt tên <b>CSVC</b>, xóa nội dung có sẵn rồi dán mã: <button class="btn sm" type="button" data-a="cpgs">Sao chép mã máy chủ</button></li>'+
@@ -361,7 +368,7 @@ function veSoDo(P,M,HL){P=canSan(P);const ngoai=p=>/bao ve/.test(nrm(p.ten)),T=P
   const rao=(x,y,w,h)=>h>30||w>30?'<g transform="translate('+x+' '+y+')">'+box(0,0,w,h,'url(#cs-rao)',' rx="11"')+'</g>':'';
   /* lối đi ra ngoài: khoảng trống giữa hai phòng sát tường ngoài thì mở hàng rào, vẽ mũi tên và chữ LỐI ĐI */
   const sat=side=>T.filter(([,p])=>!p.hl&&p.loai!=='y'&&(side==='l'?p.x-bx<20:side==='r'?br-p.x-p.w<20:side==='t'?p.y-by<20:bb-p.y-p.h<20)).map(([,p])=>p),doc=side=>side==='l'||side==='r';
-  const loiDi=side=>{const L=sat(side).map(p=>doc(side)?[p.y,p.y+p.h]:[p.x,p.x+p.w]).sort((a,b)=>a[0]-b[0]),G=[];let e=null;L.forEach(([a,b])=>{if(e!=null&&a-e>=40&&a-e<=360)G.push([e,a]);e=e==null?b:Math.max(e,b)});return G};
+  const loiDi=side=>{/* ktl: ô trống ngay trước phòng này chỉ là chỗ trống, không phải lối đi */const L=sat(side).map(p=>doc(side)?[p.y,p.y+p.h,p]:[p.x,p.x+p.w,p]).sort((a,b)=>a[0]-b[0]),G=[];let e=null;L.forEach(([a,b,p])=>{if(e!=null&&a-e>=40&&a-e<=360&&!(p.ktl&&!doc(side)))G.push([e,a]);e=e==null?b:Math.max(e,b)});return G};
   const moRa=side=>(doc(side)?ra(side):[]).concat(loiDi(side)).sort((a,b)=>a[0]-b[0]);
   const muiTen=(side,a,b)=>{const c=(a+b)/2,r={l:180,r:0,t:-90,b:90}[side],X=side==='l'?bx-29:side==='r'?br+29:c,Y=side==='t'?by-23:side==='b'?bb+23:c;return '<path transform="translate('+X+' '+Y+') rotate('+r+')'+(doc(side)?'':' scale(.72)')+' translate(-29 -14)" d="M0 14L14 2v8h30V2l14 12-14 12v-8H14v8z" fill="#e2412e"/>'};
   [['t'],['b'],['l'],['r']].forEach(([sd])=>{const d=doc(sd),st=d?by:bx-32,en=d?bb:br+32;let c=st;moRa(sd).concat([[en,en]]).forEach(([a,b])=>{o+=d?rao(sd==='l'?bx-32:br+10,c,22,a-c):rao(c,sd==='t'?by-34:bb+12,a-c,22);if(b>a)o+=muiTen(sd,a,b);c=Math.max(c,b)})});
@@ -377,10 +384,10 @@ function veSoDo(P,M,HL){P=canSan(P);const ngoai=p=>/bao ve/.test(nrm(p.ten)),T=P
     if(p.loai==='y'){g=/xe/.test(nrm(p.ten))?baiXe(p):sanVuon(x,y,w,h,p.ten,false);if(m)g+=chip(m,X,y+h-34).o}
     else{g=box(x+3,y+3,w-6,h-6,ngoai(p)?'#ffc9b8':MAUP[p.loai]||MAUP.f,' class="nen" stroke="'+NAVY+'" stroke-width="6"');
       /* cửa quay ra hành lang */
-      let side='';if(!'sl'.includes(p.loai)&&!ngoai(p)){side=y-by<20&&bb-y-h>60&&x-bx>20&&br-x-w>20?'b':bb-y-h<20&&x-bx>20&&br-x-w>20?'t':x-bx<20?'r':br-x-w<20?'l':y+h/2<cy?'b':'t'}
+      let side='';if(p.cua&&/^[tblr]/.test(p.cua))side=p.cua[0];else if(!'sl'.includes(p.loai)&&!ngoai(p)){side=y-by<20&&bb-y-h>60&&x-bx>20&&br-x-w>20?'b':bb-y-h<20&&x-bx>20&&br-x-w>20?'t':x-bx<20?'r':br-x-w<20?'l':y+h/2<cy?'b':'t'}
       if((side==='l'||side==='r')&&w>70)X+=side==='l'?11:-11;const lech=side==='l'||side==='r'?22:0;
       const de=P.map(q=>q[1]).filter(q=>q!==p&&q.loai!=='y'&&q.w*q.h<w*h&&q.x<x+w-12&&q.x+q.w>x+12&&q.y<y+h-12&&q.y+q.h>y+12&&q.y>y+h/2),day=de.length?Math.min(...de.map(q=>q.y)):y+h;
-      if(side){const dx=side==='r'?x+w-32:side==='l'?x:x+18,dy=side==='b'?y+h-32:side==='t'?y:day-46,r={b:0,t:180,r:-90,l:90}[side];if(w>70&&h>70)g+='<g transform="rotate('+r+' '+(dx+16)+' '+(dy+16)+')">'+use('a',dx,dy,32,32)+'</g>'}
+      if(side){const dx=side==='r'?x+w-32:side==='l'?x:/^[tb]r/.test(p.cua||'')?x+w-50:x+18,dy=side==='b'?y+h-32:side==='t'?y:day-46,r={b:0,t:180,r:-90,l:90}[side];if(w>70&&h>70)g+='<g transform="rotate('+r+' '+(dx+16)+' '+(dy+16)+')">'+use('a',dx,dy,32,32)+'</g>'}
       const s2='sw'.includes(p.loai)?p.ten.replace(/\s+\d+$/,''):p.ten,pt=side==='t'?26:8,A0=y+6+pt,H=day-6-A0-(side==='b'&&w<130?22:6),hep=w<112,small=h<135;
       const t=chuVua(s2,w-24-lech,w<100?15:18,h<95?12.5:10.5,h<95?1:small?2:4),th=t.L.length*t.f*1.17,cp=m?chip(m,X,0,hep):null;
       let A=artOf(p).map(k=>{const [vw,vh]=SZ[k],W=Math.min(w-(hep?20:46),k==='h'?Math.min(150,vw*1.4):k==='ha'?190:vw*1.12);return [k,W,W*vh/vw]});
