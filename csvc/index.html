@@ -316,11 +316,13 @@ function ve3D(P,M,HL){P=canSan(P);HLB=null;HLG=[];const K=.82,HW=24,TW=9,Y=v=>v*
     if(side&&ok){const L=34;if(side==='t'||side==='b'){const wy=side==='t'?y+TW:y+h-TW,dir=side==='t'?1:-1,hx=dx+1,ey=wy+dir*L;F.push('<path d="M'+f1(hx)+' '+f1(Y(wy))+'L'+f1(hx+L)+' '+f1(Y(wy))+'A'+L+' '+f1(L*K)+' 0 0 '+(dir>0?1:0)+' '+f1(hx)+' '+f1(Y(ey))+'Z" fill="#000" opacity=".05" stroke="#8fb0dc" stroke-width=".8" stroke-dasharray="3 3"/>');const y0=Math.min(wy,ey),y1=Math.max(wy,ey);add(y1,pr(hx-1.5,y0,3,y1-y0,HW-3,'#1e3a8a','#ffffff'))}
       else{const wx=side==='l'?x+TW:x+w-TW,dir=side==='l'?1:-1,hy=day-12,ex=wx+dir*L;F.push('<path d="M'+f1(wx)+' '+f1(Y(hy))+'L'+f1(wx)+' '+f1(Y(hy-L))+'A'+L+' '+f1(L*K)+' 0 0 '+(dir>0?1:0)+' '+f1(ex)+' '+f1(Y(hy))+'Z" fill="#000" opacity=".05" stroke="#8fb0dc" stroke-width=".8" stroke-dasharray="3 3"/>');add(hy,pr(Math.min(wx,ex),hy-1.5,Math.abs(ex-wx),3,HW-3,'#1e3a8a','#ffffff'))}}
     /* bảng tên trên tường phía trong, phòng hẹp thì đặt trên sàn */
-    const s2='sw'.includes(p.loai)?p.ten.replace(/\s+\d+$/,''):p.ten,wy=Y(y+TW)-HW/2,cw=m?chip(m,0,0,w<112).w:0,treo=m&&w-2*TW-18-cw>=s2.length*9*.67+14,sl=x+TW+4,sr=treo?x+w-TW-cw-10:x+w-TW-4,SX=(sl+sr)/2,t1=chuVua(s2,sr-sl-14,11.5,8,1),tw=Math.min(sr-sl,t1.L[0].length*t1.f*.67+14);
-    let yTop=y+TW+4;const yEnd=day-TW-2;
-    if(treo)L2.push(chip(m,x+w-TW-8-cw/2,Math.round(wy-10.5),w<112).o);
-    if(t1.L.length===1&&t1.f>=8&&h>=70){L2.push('<g pointer-events="none"><rect x="'+f1(SX-tw/2)+'" y="'+f1(wy-8)+'" width="'+f1(tw)+'" height="16" rx="3" fill="#ffffff" stroke="#93b4e2" stroke-width=".8"/><text x="'+f1(SX)+'" y="'+f1(wy+t1.f*.36)+'" text-anchor="middle" font-size="'+t1.f+'" font-weight="800" letter-spacing=".3">'+esc(t1.L[0])+'</text></g>');if(m&&!treo&&w>=60){L2.push(chip(m,X,Math.round(Y(yTop)+2),w<112).o);yTop+=26/K}}
-    else{const t2=chuVua(s2,w-22,12,8,4),th=t2.L.length*t2.f*1.17,ly=Y(y)+TW*K/2+6;L2.push('<g pointer-events="none"><rect x="'+f1(X-(w-12)/2)+'" y="'+f1(ly-2)+'" width="'+f1(w-12)+'" height="'+f1(th+4)+'" rx="5" fill="#ffffff" opacity=".9"/>'+chuSvg(t2.L,t2.f,X,ly)+'</g>');yTop=y+(ly+th+6-Y(y))/K;if(m&&!treo&&w>=60){L2.push(chip(m,X,Math.round(Y(yTop)+2),w<112).o);yTop+=26/K}}
+    const s2='sw'.includes(p.loai)?p.ten.replace(/\s+\d+$/,''):p.ten,cw=m?chip(m,0,0,w<112).w:0,yEnd=day-TW-2;
+    /* bảng tên nổi: nền xanh đậm, chữ trắng to, có bóng, nằm trên cùng nên không bị che */
+    const treo=m&&w-2*TW-22-cw>=s2.length*13*.67+22,sl=x+TW+2,sr=treo?x+w-TW-cw-12:x+w-TW-2,SX=(sl+sr)/2,
+      t1=chuVua(s2,sr-sl-16,15.5,9.5,w<110?4:2),tw0=t1.L.reduce((a,l)=>Math.max(a,l.length*t1.f*.66),0)+18,tw=Math.min(sr-sl+4,tw0),th=t1.L.length*t1.f*1.15+8,py=Y(y)-HW+4;
+    L2.push('<g pointer-events="none"><rect x="'+f1(SX-tw/2+2)+'" y="'+f1(py+3)+'" width="'+f1(tw)+'" height="'+f1(th)+'" rx="7" fill="#0b1f4d" opacity=".35" filter="url(#g3bn)"/><rect x="'+f1(SX-tw/2)+'" y="'+f1(py)+'" width="'+f1(tw)+'" height="'+f1(th)+'" rx="7" fill="#1d4ed8" stroke="#ffffff" stroke-width="1.8"/>'+chuSvg(t1.L,t1.f,SX,py+4,' font-weight="800" fill="#ffffff" letter-spacing=".3"')+'</g>');
+    let yTop=Math.max(y+TW+4,y+(py+th+4-Y(y))/K);
+    if(m&&w>=60){if(treo)L2.push(chip(m,x+w-TW-8-cw/2,Math.round(py+(th-21)/2),w<112).o);else{L2.push(chip(m,X,Math.round(Y(yTop)+2),w<112).o);yTop+=26/K}}
     /* đồ đạc theo loại phòng */
     const a={x0:x+TW+8,x1:x+w-TW-8,y0:yTop+4,y1:yEnd-HW/K-4};const nN=p.nn||0,nD=p.nd||0,coNg=nN+nD>0&&w>=70&&h>=90;if(coNg)a.y1-=20/K;
     const W=a.x1-a.x0,Dp=a.y1-a.y0,ghe=[];
