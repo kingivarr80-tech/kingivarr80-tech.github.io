@@ -509,7 +509,7 @@ const TUK=[['hp','Học phí'],['an','Tiền ăn'],['bt','Bán trú'],['cs','CSV
 const parts=x=>{const P={hp:+x.hp||0,an:mealNet(x),bt:+x.bt||0,cs:+x.cs||0,xe:+x.xe||0};let c=tk(x);['an','bt','cs','xe','hp'].forEach(k=>{const d=Math.min(c,P[k]);P[k]-=d;c-=d});return P};
 const allocN=(x,got,ks)=>{const P=parts(x),A={};let c=got;[...TUK.map(q=>q[0]).filter(k=>ks.includes(k)),...TUK.map(q=>q[0]).filter(k=>!ks.includes(k))].forEach(k=>{A[k]=Math.min(c,P[k]);c-=A[k]});return A};
 const alloc=x=>x.tu&&x.got>0&&x.got<due(x)?allocN(x,x.got,x.tu.k||[]):null;
-const kA=(A,k)=>k==='pt'?A.hp:k==='ta'?A.an+A.bt+A.cs+A.xe:A.hp+A.an+A.bt+A.cs+A.xe;
+const kA=(A,k)=>k==='pt'?A.hp+A.xe:k==='ta'?A.an+A.bt+A.cs:A.hp+A.an+A.bt+A.cs+A.xe;
 const tuNm=x=>{const A=alloc(x);if(!A)return'';const P=parts(x);return TUK.filter(([k])=>A[k]>0).map(([k,n])=>n+(A[k]<P[k]?' (một phần)':'')).join(', ')};
 const st=x=>due(x)===0?(x.mien?'ok':'na'):x.got>=due(x)?'ok':x.got>0?'part':'no';
 const lab={ok:'Đã đóng',no:'Chưa đóng',part:'Đóng một phần',na:'Chưa chốt'},tg={ok:'t1',no:'t2',part:'t4',na:'t3'};
@@ -681,55 +681,61 @@ const g2Sel=(x,k)=>{const cy=k==='bp'?(dbt(x)>0?{m:PREV.m}:null):carryOf(x,k);if
 return `<select id="g2" class="pp noprint" ${lk?'disabled title="Phiếu đã cấp số nên giữ nguyên. Muốn đổi thì bấm Hủy số trước."':'title="Chọn in khoản tháng trước, tháng này, hoặc cả hai"'}><option value="p" ${v==='p'?'selected':''}>${a} (${lbl(cy.m).slice(6)})</option><option value="1" ${v==='1'?'selected':''}>${b} (${mm}/${yy})</option><option value="2" ${v==='2'?'selected':''}>${a} &amp; ${b}</option></select>`};
 const addCarry=(s,x,k,cy,r0)=>{const T='T'+cy.m.slice(5)+'/'+cy.m.slice(0,4),R=cy.R,mU=(cy.ms||'').split('').map(q=>MN[q]).join(', '),mL=mU.toLowerCase(),gi=cy.d>0?' Giảm '+cy.d+'%':'',P=[],lc=t=>t[0].toLowerCase()+t.slice(1);
 const cur0=(s.lines?s.lines:[{d:'desc',n:'tkn',c:'tkc',a:'amt',desc:s.desc,tkn:r0.tkn,tkc:s.tkc,amt:s.amt}]).filter(l=>l.amt>0),ln=(q,desc,tkn,tkc,amt)=>P.push({d:'desc_p'+q,n:'tkn_p'+q,c:'tkc_p'+q,a:'amt_p'+q,desc,tkn,tkc,amt});
-if(k==='pt'){if(R.hp>0)ln('hp',`Học phí Lớp ${cy.c} ${T}${gi}`,r0.tkn,r0.c1,R.hp)}
-else if(k==='ta')[['an','',`Tiền ăn ${mU?mU+' ':''}${T}`],['bt','_bt',`Phí bán trú ${T}`],['cs','_cs',`Phí cơ sở vật chất ${T}`],['xe','_xe',`Tiền xe ${T}`]].forEach(([q,s2,t])=>{if(R[q]>0)ln(q,t,r0.tkn,(s2&&r0['c2'+s2])||(s2==='_cs'?'131':r0.c2),R[q])});
-else{const nb=r0.bcN||'1121',a2=(R.an||0)+(R.bt||0),a3=(R.cs||0)+(R.xe||0);if(R.hp>0)ln('hp',`Học phí ${cy.c} ${T}${gi}`,nb,r0.bc1||'131',R.hp);if(a2>0)ln('an',(R.an>0?'Tiền ăn '+(mL?mL+' ':''):'Bán trú ')+T+' (Thu hộ)',nb,r0.bc2||'331',a2);if(a3>0)ln('cs','Phụ phí '+T,nb,r0.bc3||'131',a3)}
-if(!P.length)return s;const only=g2m(x,k)==='p',C0=only?[]:cur0,L=!C0.length?[...P,...C0]:mergeRows(x,k,cy,T,P,C0),pt_=k==='pt'?`tiền học phí ${T}${gi}`:P.map(l=>k==='bc'?l.desc:lc(l.desc)).join(' & '),reason=k==='bc'?pt_+(C0.length?' & '+s.reason:''):'Thu '+pt_+(C0.length?' & '+s.reason.replace(/^(Tạm thu|Thu) /,''):''),r2=C0.length?mergeRs(x,k,cy,T,gi):'';
+if(k==='pt'){if(R.hp>0)ln('hp',`Học phí Lớp ${cy.c} ${T}${gi}`,r0.tkn,r0.c1,R.hp);if(R.xe>0)ln('xe',`Tiền xe ${T}`,r0.tkn,r0.c1_xe||r0.c1,R.xe)}
+else if(k==='ta')[['an','',`Tiền ăn ${mU?mU+' ':''}${T}`],['bt','_bt',`Phí bán trú ${T}`],['cs','_cs',`Phí cơ sở vật chất ${T}`]].forEach(([q,s2,t])=>{if(R[q]>0)ln(q,t,r0.tkn,(s2&&r0['c2'+s2])||(s2==='_cs'?'131':r0.c2),R[q])});
+else{const nb=r0.bcN||'1121',a2=(R.an||0)+(R.bt||0),a3=R.cs||0;if(R.hp>0)ln('hp',`Học phí ${cy.c} ${T}${gi}`,nb,r0.bc1||'131',R.hp);if(a2>0)ln('an',(R.an>0?'Tiền ăn '+(mL?mL+' ':''):'Bán trú ')+T+' (Thu hộ)',nb,r0.bc2||'331',a2);if(a3>0)ln('cs','Phụ phí '+T,nb,r0.bc3||'131',a3);if(R.xe>0)ln('xe','Tiền xe '+T,nb,r0.bc4||r0.bc3||'131',R.xe)}
+if(!P.length)return s;const only=g2m(x,k)==='p',C0=only?[]:cur0,L=!C0.length?[...P,...C0]:mergeRows(x,k,cy,T,P,C0),pt_=k==='pt'?P.map(l=>l.d==='desc_php'?`tiền học phí ${T}${gi}`:lc(l.desc)).join(' & '):P.map(l=>k==='bc'?l.desc:lc(l.desc)).join(' & '),reason=k==='bc'?pt_+(C0.length?' & '+s.reason:''):'Thu '+pt_+(C0.length?' & '+s.reason.replace(/^(Tạm thu|Thu) /,''):''),r2=C0.length?mergeRs(x,k,cy,T,gi):'';
 return{...s,lines:L,amt:L.reduce((t,l)=>t+l.amt,0),reason:r2||reason}};
 // "T12 & T1" trên phiếu thu: gộp dòng cùng khoản của hai tháng thành một dòng (cùng lớp, cùng % giảm, cùng suất ăn), khác thì để riêng
 const mergeRows=(x,k,cy,Tp,P,C0)=>{const rg=tgR(x),Tc=rg?`từ ${p2(rg.a)}-${p2(rg.b)}/${mm}/${yy}`:String(x.tg||'').trim()||`T${mm}/${yy}`;
-const typ=l=>{if(k==='pt')return l.d==='desc'?'hp':null;if(k==='bc')return({desc:'hp',desc2:'an',desc3:'cs'})[l.d]||null;const m=l.d.match(/^desc1(_bt|_cs|_xe)?$/);if(m)return m[1]?m[1].slice(1):'an';if(l.d==='desc'){if('desc'in OV||'amt'in OV)return null;const t=[mealNet(x)>0&&'an',x.bt>0&&'bt',x.cs>0&&'cs',x.xe>0&&'xe'].filter(Boolean);return t.length===1?t[0]:null}return null};
+const typ=l=>{if(k==='pt')return l.d==='desc'?'hp':l.d==='desc_xe'?'xe':null;if(k==='bc')return({desc:'hp',desc2:'an',desc3:'cs',desc4:'xe'})[l.d]||null;const m=l.d.match(/^desc1(_bt|_cs)?$/);if(m)return m[1]?m[1].slice(1):'an';if(l.d==='desc'){if('desc'in OV||'amt'in OV)return null;const t=[mealNet(x)>0&&'an',x.bt>0&&'bt',x.cs>0&&'cs',x.xe>0&&'xe'].filter(Boolean);return t.length===1?t[0]:null}return null};
 const okq=q=>q==='hp'?(cy.c===x.c&&(+cy.d||0)===(+x.d||0)):q==='an'?(k==='bc'?((cy.R.an>0)===(meal(x)>0)&&(!(meal(x)>0)||(cy.ms||'')===msOf(x))):(cy.ms||'')===msOf(x)):true,used=new Set(),out=[],Tm=`T${mm}/${yy}`,tok=l=>l.desc.includes(Tc)?Tc:l.desc.includes(Tm)?Tm:'';
 P.forEach(p=>{const q=p.d.slice(6),c=okq(q)&&C0.find(l=>!used.has(l)&&typ(l)===q&&tok(l)&&!(l.d in OV)&&!(l.a in OV));if(c){used.add(c);const t0=tok(c);out.push({...c,d:'desc_m'+q,n:'tkn_m'+q,c:'tkc_m'+q,a:'amt_m'+q,desc:c.desc.replace(t0,Tp+' & '+t0),amt:c.amt+p.amt})}else out.push(p)});
 return[...out,...C0.filter(l=>!used.has(l))]};
 // "T12 & T1": gộp tháng cho cùng khoản khi giống nhau (cùng lớp, cùng % giảm, cùng suất ăn) để nội dung ngắn gọn
 const mergeRs=(x,k,cy,Tp,gp)=>{const rg=tgR(x),Tc=rg?`từ ${p2(rg.a)}-${p2(rg.b)}/${mm}/${yy}`:String(x.tg||'').trim()||`T${mm}/${yy}`,gc=x.d?' Giảm '+x.d+'%':'',R=cy.R,ms=msOf(x),mU=q=>q.split('').map(c=>MN[c]).join(', '),It=[];
 const add=(o,key,pre,post,sfx,tail)=>It.push({o,key,pre,post:post||'',sfx:sfx||'',tail:tail||''}),sTr=tr(x)?(k==='ta'?(+x.off>0?(x.dn?' (trừ ngày '+x.dn+')':' (trừ '+(+x.off)+' ngày nghỉ)'):' (đã trừ '+tr(x).toLocaleString('vi-VN')+'đ)'):(+x.off>0&&x.dn?' (trừ ngày '+x.dn+')':x.dn?' (Trừ tiền ăn '+String(x.dn).trim()+')':' (đã trừ '+tr(x).toLocaleString('vi-VN')+'đ)')):'';
-if(k==='pt'){if(R.hp>0)add(0,'hp'+gp,'tiền học phí',gp);if(x.hp>0)add(1,'hp'+gc,'tiền học phí',gc)}
+if(k==='pt'){if(R.hp>0)add(0,'hp'+gp,'tiền học phí',gp);if(x.hp>0)add(1,'hp'+gc,'tiền học phí',gc);if(R.xe>0)add(0,'xe','tiền xe');if(x.xe>0)add(1,'xe','tiền xe')}
 else if(k==='ta'){const lw=k==='ta'?(t=>t):(t=>t.toLowerCase());if(R.an>0)add(0,'an'+cy.ms,'tiền ăn'+(cy.ms?' '+mU(cy.ms):''));if(mealNet(x)>0)add(1,'an'+ms,'tiền ăn'+(ms?' '+mU(ms):''),'',sTr);
-if(R.bt>0)add(0,'bt','phí bán trú');if(x.bt>0)add(1,'bt','phí bán trú');if(R.cs>0)add(0,'cs','phí CSVC');if(x.cs>0)add(1,'cs','phí CSVC');if(R.xe>0)add(0,'xe','tiền xe');if(x.xe>0)add(1,'xe','tiền xe')}
-else{const t3=tk(x),pf=(x.cs||0)+(x.xe||0),d3=Math.min(t3,pf),a3=pf-d3,a2=mealNet(x)+(x.bt||0)-(t3-d3);
+if(R.bt>0)add(0,'bt','phí bán trú');if(x.bt>0)add(1,'bt','phí bán trú');if(R.cs>0)add(0,'cs','phí CSVC');if(x.cs>0)add(1,'cs','phí CSVC')}
+else{const t3=tk(x),dc=Math.min(t3,x.cs||0),dx=Math.min(t3-dc,x.xe||0),a3=(x.cs||0)-dc,a4=(x.xe||0)-dx,a2=mealNet(x)+(x.bt||0)-(t3-dc-dx);
 if(R.hp>0)add(0,'hp'+cy.c+gp,'Học phí '+cy.c,gp);if(x.hp>0)add(1,'hp'+x.c+gc,'Học phí '+x.c,gc);
 if((R.an||0)+(R.bt||0)>0)add(0,R.an>0?'an'+cy.ms:'bt',R.an>0?'Tiền ăn'+(cy.ms?' '+mU(cy.ms).toLowerCase():''):'Bán trú','','',' (Thu hộ)');if(a2>0)add(1,meal(x)?'an'+ms:'bt',meal(x)?'Tiền ăn'+(ms?' '+mU(ms).toLowerCase():''):'Bán trú','',sTr,' (Thu hộ)');
-if((R.cs||0)+(R.xe||0)>0)add(0,'pp','Phụ phí');if(a3>0)add(1,'pp','Phụ phí')}
+if((R.cs||0)>0)add(0,'pp','Phụ phí');if(a3>0)add(1,'pp','Phụ phí');if((R.xe||0)>0)add(0,'xe','Tiền xe');if(a4>0)add(1,'xe','Tiền xe')}
 const out=[];It.forEach((a,i)=>{if(a.used)return;const b=a.o===0&&It.find((c,j)=>j>i&&c.o===1&&!c.used&&c.key===a.key);if(b){b.used=1;out.push(`${a.pre} ${Tp} & ${Tc}${b.post}${b.sfx}${b.tail}`)}else out.push(`${a.pre} ${a.o?Tc:Tp}${a.post}${a.sfx}${a.tail}`)});
 let t=out.join(' & ');if(k!=='bc'){t='Thu '+t;if(k==='ta'&&tk(x))t+=' (trừ '+(x.tn||'khác')+' '+tk(x).toLocaleString('vi-VN')+'đ)'}return t};
 const box=ov.firstChild;box.addEventListener('click',e=>{const d=box.querySelector('details.more');if(!d||!d.open||e.target.closest('summary'))return;const b=e.target.closest('button');if(!e.target.closest('details.more')||(b&&b.id!=='unc'))setTimeout(()=>{if(d.isConnected)d.open=false},0)});box.addEventListener('change',e=>{if(e.target.id==='g2'){const v=e.target.value;if(k!=='bp')saveEdits();G2S[id+k]=v;if(!isLk()){let dp=false;rows=rows.map(q=>{if(q.id!==id)return q;const o={...q,g2:{...(q.g2||{}),[k]:v}};if(v==='1'&&k!=='bp'&&(q.pv||{})[k]&&!(q.rcp||{})[k]){const pv={...q.pv};delete pv[k];o.pv=pv;dp=true}return o});save();if(dp)toast('Khoản tháng trước đã ghi đóng vẫn giữ nguyên ở tháng đó, sửa ở tháng trước nếu cần')}render();return}if(e.target.id==='pp'){PS[pk(k)]=e.target.value;try{localStorage.setItem('paper'+pk(k),PS[pk(k)])}catch(_){}}});const cur=()=>rows.find(r=>r.id===id),R0=()=>({...RC,...(cfg.rc||{})});
+// Phiếu thu học phí có tiền xe: thêm 1 dòng Tiền xe
+const ptX=(x,hp,xe,tam,dH,dX,gi,tK,r0)=>{const L=[];if(hp>0)L.push({d:'desc',n:'tkn',c:'tkc',a:'amt',desc:dH,tkn:r0.tkn,tkc:r0.c1,amt:hp});if(xe>0)L.push({d:'desc_xe',n:'tkn_xe',c:'tkc_xe',a:'amt_xe',desc:dX,tkn:r0.tkn,tkc:r0.c1_xe||r0.c1,amt:xe});const a=[];if(hp>0)a.push(`tiền học phí ${tK}${gi}`);if(xe>0)a.push('tiền xe '+tK);return{title:'PHIẾU THU',pre:'PT',amt:hp+xe,desc:'',reason:(tam?'Tạm thu ':'Thu ')+a.join(' & '),name:x.n,tkc:r0.c1,lines:L}};
 const mk=()=>{const x=cur(),gi=x.d?` Giảm ${x.d}%`:'',r0=R0(),rg=tgR(x),tK=rg?`từ ${p2(rg.a)}-${p2(rg.b)}/${mm}/${yy}`:String(x.tg||'').trim()||my,gk=k=>{const q=(x.fq||{})[k];return q&&q.g>0?' Giảm '+String(q.g).replace('.',',')+'%':''};
 const A=alloc(x);if(A&&kA(A,k)>0){const P=parts(x),TT=(q,t)=>A[q]<P[q]?'Tạm thu '+t[0].toLowerCase()+t.slice(1):t,ms_=msOf(x).split('').map(q=>MN[q]).join(', '),
 sA='Tiền ăn'+(ms_?' '+ms_:'')+' '+tK+(tr(x)?(+x.off>0&&x.dn?' (trừ ngày '+x.dn+')':x.dn?' (Trừ tiền ăn '+String(x.dn).trim()+')':' (đã trừ '+tr(x).toLocaleString('vi-VN')+'đ)'):''),rd=L=>'Thu '+L.map(l=>/^Tạm thu/.test(l.desc)?l.desc.slice(8):l.desc[0].toLowerCase()+l.desc.slice(1)).join(' & '),pfx=L=>L.some(l=>/^Tạm thu/.test(l.desc))?rd(L).replace('Thu ','Tạm thu '):rd(L);
-if(k==='pt')return{title:'PHIẾU THU',pre:'PT',amt:A.hp,desc:TT('hp',`Học phí Lớp ${x.c} ${tK}${gi}`),reason:(A.hp<P.hp?'Tạm thu':'Thu')+` tiền học phí ${tK}${gi}`,name:x.n,tkc:r0.c1};
-if(k==='ta'){const L=[['an','',sA],['bt','_bt','Phí bán trú '+tK],['cs','_cs','Phí cơ sở vật chất'+gk('cs')],['xe','_xe','Tiền xe '+tK]].filter(l=>A[l[0]]>0).map(([a,q,t])=>({d:'desc1'+q,n:'tkn'+q,c:'tkc'+q,a:'amt1'+q,desc:TT(a,t),tkn:r0.tkn,tkc:(q&&r0['c2'+q])||(q==='_cs'?'131':r0.c2),amt:A[a]}));
+if(k==='pt'){if(!A.xe)return{title:'PHIẾU THU',pre:'PT',amt:A.hp,desc:TT('hp',`Học phí Lớp ${x.c} ${tK}${gi}`),reason:(A.hp<P.hp?'Tạm thu':'Thu')+` tiền học phí ${tK}${gi}`,name:x.n,tkc:r0.c1};
+return ptX(x,A.hp,A.xe,A.hp<P.hp||A.xe<P.xe,TT('hp',`Học phí Lớp ${x.c} ${tK}${gi}`),TT('xe','Tiền xe '+tK),gi,tK,r0)}
+if(k==='ta'){const L=[['an','',sA],['bt','_bt','Phí bán trú '+tK],['cs','_cs','Phí cơ sở vật chất'+gk('cs')]].filter(l=>A[l[0]]>0).map(([a,q,t])=>({d:'desc1'+q,n:'tkn'+q,c:'tkc'+q,a:'amt1'+q,desc:TT(a,t),tkn:r0.tkn,tkc:(q&&r0['c2'+q])||(q==='_cs'?'131':r0.c2),amt:A[a]}));
 return{title:'PHIẾU THU TIỀN ĂN',pre:'PT-TA',amt:kA(A,'ta'),desc:'',reason:pfx(L),name:x.n.toUpperCase(),tkc:r0.c2,lines:L}}
-const L=[],nb=r0.bcN||'1121',a2=A.an+A.bt,a3=A.cs+A.xe,p3_=P.cs+P.xe,T2=(a,p,t)=>a<p?'Tạm thu '+t[0].toLowerCase()+t.slice(1):t;
+const L=[],nb=r0.bcN||'1121',a2=A.an+A.bt,a3=A.cs,p3_=P.cs,T2=(a,p,t)=>a<p?'Tạm thu '+t[0].toLowerCase()+t.slice(1):t;
 if(A.hp)L.push({d:'desc',n:'bcn',c:'tkc',a:'amt',desc:TT('hp',`Học phí ${x.c} ${tK}${gi}`),tkn:nb,tkc:r0.bc1||'131',amt:A.hp});
 if(a2)L.push({d:'desc2',n:'bcn2',c:'tkc2',a:'amt2',desc:T2(A.an?A.an:A.bt,A.an?P.an:P.bt,A.an?sA:'Bán trú '+tK)+' (Thu hộ)',tkn:nb,tkc:r0.bc2||'331',amt:a2});
 if(a3)L.push({d:'desc3',n:'bcn3',c:'tkc3',a:'amt3',desc:T2(a3,p3_,'Phụ phí'+` T${mm}/${yy}`),tkn:nb,tkc:r0.bc3||'131',amt:a3});
+if(A.xe)L.push({d:'desc4',n:'bcn4',c:'tkc4',a:'amt4',desc:T2(A.xe,P.xe,'Tiền xe '+tK),tkn:nb,tkc:r0.bc4||r0.bc3||'131',amt:A.xe});
 return{title:'BÁO CÓ',pre:'BC',amt:x.got,desc:'',reason:L.map(l=>l.desc).join(' & '),name:x.n,tkc:'',lines:L}}
 if(k==='bc'){const mn=msOf(x).split('').map(q=>MN[q].toLowerCase()).join(', '),L=[];
 if(x.hp>0)L.push({d:'desc',n:'bcn',c:'tkc',a:'amt',desc:`Học phí ${x.c} ${tK}${gi}`,tkn:r0.bcN||'1121',tkc:r0.bc1||'131',amt:x.hp});
-const t3=tk(x),pf=(x.cs||0)+(x.xe||0),d3=Math.min(t3,pf),a3=pf-d3,a2=mealNet(x)+(x.bt||0)-(t3-d3);let s2='',s3='';
+const t3=tk(x),dc=Math.min(t3,x.cs||0),dx=Math.min(t3-dc,x.xe||0),a3=(x.cs||0)-dc,a4=(x.xe||0)-dx,a2=mealNet(x)+(x.bt||0)-(t3-dc-dx);let s2='',s3='',s4='';
 if(a2>0){s2=(meal(x)?'Tiền ăn'+(mn?' '+mn:'')+' '+tK+(tr(x)?(+x.off>0&&x.dn?' (trừ ngày '+x.dn+')':x.dn?' (Trừ tiền ăn '+String(x.dn).trim()+')':' (đã trừ '+tr(x).toLocaleString('vi-VN')+'đ)'):''):`Bán trú ${tK}`)+' (Thu hộ)';L.push({d:'desc2',n:'bcn2',c:'tkc2',a:'amt2',desc:s2,tkn:r0.bcN||'1121',tkc:r0.bc2||'331',amt:a2})}
 if(a3>0){s3='Phụ phí'+` T${mm}/${yy}`;L.push({d:'desc3',n:'bcn3',c:'tkc3',a:'amt3',desc:s3,tkn:r0.bcN||'1121',tkc:r0.bc3||'131',amt:a3})}
-const rs=[];if(x.hp>0)rs.push(`Tiền học phí ${tK}${gi}`);if(s2)rs.push(s2);if(s3)rs.push(s3);
+if(a4>0){s4='Tiền xe '+tK;L.push({d:'desc4',n:'bcn4',c:'tkc4',a:'amt4',desc:s4,tkn:r0.bcN||'1121',tkc:r0.bc4||r0.bc3||'131',amt:a4})}
+const rs=[];if(x.hp>0)rs.push(`Tiền học phí ${tK}${gi}`);if(s2)rs.push(s2);if(s3)rs.push(s3);if(s4)rs.push(s4);
 return{title:'BÁO CÓ',pre:'BC',amt:L.reduce((t,l)=>t+l.amt,0),desc:'',reason:rs.join(' & '),name:x.n,tkc:'',lines:L}}
-if(k==='pt')return{title:'PHIẾU THU',pre:'PT',amt:x.hp,desc:`Học phí Lớp ${x.c} ${tK}${gi}`,reason:`Thu tiền học phí ${tK}${gi}`,name:x.n,tkc:r0.c1};
+if(k==='pt'){const xe=parts(x).xe;if(!(xe>0))return{title:'PHIẾU THU',pre:'PT',amt:x.hp,desc:`Học phí Lớp ${x.c} ${tK}${gi}`,reason:`Thu tiền học phí ${tK}${gi}`,name:x.n,tkc:r0.c1};
+return ptX(x,+x.hp||0,xe,false,`Học phí Lớp ${x.c} ${tK}${gi}`,'Tiền xe '+tK,gi,tK,r0)}
 const an=meal(x)?['iền ăn',msOf(x).split('').map(k=>MN[k]).join(', '),tK].filter(Boolean).join(' ')+(tr(x)?(+x.off>0?(x.dn?' (trừ ngày '+x.dn+')':' (trừ '+(+x.off)+' ngày nghỉ)'):' (đã trừ '+tr(x).toLocaleString('vi-VN')+'đ)'):''):'';
-const a=[];if(an)a.push('t'+an);if(x.bt)a.push('Phí bán trú');if(x.cs)a.push('Phí CSVC'+gk('cs'));if(x.xe)a.push('Tiền xe');
+const a=[];if(an)a.push('t'+an);if(x.bt)a.push('Phí bán trú');if(x.cs)a.push('Phí CSVC'+gk('cs'));
 let t=a.length?'Thu '+a.join(' & ')+(meal(x)?'':' '+tK):'Thu tiền ăn '+tK;if(tk(x))t+=' (trừ '+(x.tn||'khác')+' '+tk(x).toLocaleString('vi-VN')+'đ)';
-const R={title:'PHIẾU THU TIỀN ĂN',pre:'PT-TA',amt:mealNet(x)+x.bt+x.cs+x.xe-tk(x),desc:t,reason:t,name:x.n.toUpperCase(),tkc:r0.c2};
-// mỗi khoản một dòng: tiền ăn, bán trú, CSVC, tiền xe; "Trừ khác" trừ dần từ dòng đầu
-const LL=[['',an?'T'+an:'',mealNet(x)],['_bt','Phí bán trú '+tK,x.bt],['_cs','Phí cơ sở vật chất'+gk('cs'),x.cs],['_xe','Tiền xe '+tK,x.xe]].filter(l=>l[2]>0),ol=(x.rcf&&x.rcf.ta)||{};
+const R={title:'PHIẾU THU TIỀN ĂN',pre:'PT-TA',amt:(P0=>P0.an+P0.bt+P0.cs)(parts(x)),desc:t,reason:t,name:x.n.toUpperCase(),tkc:r0.c2};
+// mỗi khoản một dòng: tiền ăn, bán trú, CSVC (tiền xe nằm ở phiếu thu học phí); "Trừ khác" trừ dần từ dòng đầu
+const LL=[['',an?'T'+an:'',mealNet(x)],['_bt','Phí bán trú '+tK,x.bt],['_cs','Phí cơ sở vật chất'+gk('cs'),x.cs]].filter(l=>l[2]>0),ol=(x.rcf&&x.rcf.ta)||{};
 let con=tk(x);LL.forEach(l=>{const d=Math.min(con,l[2]);if(d>0){l[2]-=d;con-=d;l[1]+=' (trừ '+(x.tn||'khác')+' '+d.toLocaleString('vi-VN')+'đ)'}});const L2=LL.filter(l=>l[2]>0);
 // phiếu cũ đã sửa tay nội dung/số tiền gộp thì giữ nguyên một dòng như đã sửa
 if(L2.length>1&&!('amt'in ol||'desc'in ol))R.lines=L2.map(([q,desc,amt])=>({d:'desc1'+q,n:'tkn'+q,c:'tkc'+q,a:'amt1'+q,desc,tkn:r0.tkn,tkc:(q&&r0['c2'+q])||(q==='_cs'?'131':r0.c2),amt}));
@@ -777,7 +783,7 @@ return '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Phiế
 box.querySelector('#dlp').onclick=()=>{persist();if(!DL){toast('Chức năng tải file không có ở đây');return}
 const fn=(k==='bc'?'Bao-co':'Phieu-thu-'+(k==='pt'?'hoc-phi':'tien-an'))+'-'+nz(cur().n).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-T'+mm+'-'+yy+'.html';
 DL.save({filename:fn,data:mkFile()}).then(()=>toast('Đã tải phiếu. Mở file vừa tải bằng trình duyệt để xem trước và in.')).catch(e=>{if(!e||e.code!=='declined')toast('Không tải được phiếu')})};
-box.querySelector('#sv').onclick=()=>{if(isLk())return toastLk();cfg={...cfg,rc:{...(cfg.rc||{}),sch:g('sch'),addr:g('addr'),mst:g('mst'),s1:g('s1'),s2:g('s2'),s3:g('s3'),s4:g('s4'),tkn:g('tkn'),...(k==='bc'?{bcN:g('bcn')||R0().bcN||'1121',bc1:g('tkc')||R0().bc1||'131',bc2:g('tkc2')||R0().bc2||'331',...(g('tkc3')?{bc3:g('tkc3')}:{})}:{[k==='pt'?'c1':'c2']:g('tkc')||R0()[k==='pt'?'c1':'c2'],...(k==='ta'?Object.fromEntries(['_bt','_cs','_xe'].map(q=>['c2'+q,g('tkc'+q)]).filter(q=>q[1])):{})})}};save();toast('Đã lưu làm mặc định cho các phiếu sau')};
+box.querySelector('#sv').onclick=()=>{if(isLk())return toastLk();cfg={...cfg,rc:{...(cfg.rc||{}),sch:g('sch'),addr:g('addr'),mst:g('mst'),s1:g('s1'),s2:g('s2'),s3:g('s3'),s4:g('s4'),tkn:g('tkn'),...(k==='bc'?{bcN:g('bcn')||R0().bcN||'1121',bc1:g('tkc')||R0().bc1||'131',bc2:g('tkc2')||R0().bc2||'331',...(g('tkc3')?{bc3:g('tkc3')}:{}),...(g('tkc4')?{bc4:g('tkc4')}:{})}:{[k==='pt'?'c1':'c2']:g('tkc')||R0()[k==='pt'?'c1':'c2'],...(k==='pt'&&g('tkc_xe')?{c1_xe:g('tkc_xe')}:{}),...(k==='ta'?Object.fromEntries(['_bt','_cs','_xe'].map(q=>['c2'+q,g('tkc'+q)]).filter(q=>q[1])):{})})}};save();toast('Đã lưu làm mặc định cho các phiếu sau')};
 };
 const renderBP=()=>{const x=cur(),r0=R0(),cm=n=>Math.round(n).toLocaleString('vi-VN'),num=t=>parseInt(String(t).replace(/\D/g,''))||0;
 const qsl=s=>Math.abs(s*10-Math.round(s*10))<1e-9?(+s).toFixed(1):String(+s),hq=(x.fq||{}).hp,hs=hq&&hq.s>0?hq.s:1,hfull=Math.round(cprice(x.c)*hs);
@@ -854,7 +860,7 @@ function loadExt(){const im=issMo();if(!db||im===M||!months.includes(im)){EXT={m
 function capNo(id,k,noPay){const IM=issMo(),mm=IM.slice(5),yy=IM.slice(0,4),PRE={pt:'PT',ta:'PT-TA',bc:'BC'},pre=PRE[k],ks=k==='bc'?['bc']:['pt','ta'],me=rows.find(q=>q.id===id)||{},rx=kk=>new RegExp('^'+PRE[kk]+'/(\\d+)/'+mm+'/'+yy+'$');
 let n=0;if(k!=='bc'){const o=k==='pt'?'ta':'pt',m1=String((me.rcp||{})[o]||'').trim().match(rx(o));if(m1)n=+m1[1]}
 if(!n){let mx=0;rows.forEach(q=>ks.forEach(kk=>{const m0=String(((q.rcp||{})[kk])||'').trim().match(rx(kk));if(m0)mx=Math.max(mx,+m0[1])}));if(EXT.m===IM)ks.forEach(kk=>{mx=Math.max(mx,+EXT[kk]||0)});n=Math.max(mx,stOf(k==='bc'?'bc':'pt',IM))+1;CNT={...(CNT||{}),...Object.fromEntries(ks.map(kk=>[kk,n]))};if(cntRef)cntRef.set(CNT).catch(()=>{});renderCnt()}
-const nn=pre+'/'+p3(n)+'/'+mm+'/'+yy;seq={...seq,[k]:n};rows=rows.map(q=>{if(q.id!==id)return q;const o={...q,rcp:{...(q.rcp||{}),[k]:nn}};if(noPay)return o;const A=alloc(q);if(A){if(!kA(A,k)){const P=parts(q),ks2=k==='pt'?['hp']:['an','bt','cs','xe'];o.got=q.got+kA(P,k);o.tu={k:[...new Set([...(q.tu.k||[]),...ks2])]};o.pa=Date.now();if(o.got>=due(q))delete o.tu}else if(!q.pa)o.pa=Date.now()}else if((q.got||0)<due(q)){o.got=due(q);o.pa=Date.now()}else if(!q.pa)o.pa=Date.now();o.ck=k==='bc';return o});save();if(ready)draw();return nn}
+const nn=pre+'/'+p3(n)+'/'+mm+'/'+yy;seq={...seq,[k]:n};rows=rows.map(q=>{if(q.id!==id)return q;const o={...q,rcp:{...(q.rcp||{}),[k]:nn}};if(noPay)return o;const A=alloc(q);if(A){if(!kA(A,k)){const P=parts(q),ks2=k==='pt'?['hp','xe']:['an','bt','cs'];o.got=q.got+kA(P,k);o.tu={k:[...new Set([...(q.tu.k||[]),...ks2])]};o.pa=Date.now();if(o.got>=due(q))delete o.tu}else if(!q.pa)o.pa=Date.now()}else if((q.got||0)<due(q)){o.got=due(q);o.pa=Date.now()}else if(!q.pa)o.pa=Date.now();o.ck=k==='bc';return o});save();if(ready)draw();return nn}
 function setNo(id,k,v){v=String(v||'').trim();const m0=v.match(/\/(\d+)\/(\d+)\/(\d+)$/);if(m0&&+m0[1]>((CNT&&+CNT[k])||0))setCnt(k,+m0[1]);rows=rows.map(q=>{if(q.id!==id)return q;const rp={...(q.rcp||{})};if(v)rp[k]=v;else delete rp[k];return{...q,rcp:rp}});save()}
 function setCK(id,on){rows=rows.map(q=>{if(q.id!==id)return q;if(on)return{...q,ck:true,got:alloc(q)?q.got:Math.max(q.got||0,due(q)),pa:((alloc(q)||q.got>=due(q))&&q.pa)?q.pa:Date.now(),p:q.p||'CK'};return{...q,ck:false}});
 const r=rows.find(q=>q.id===id);if(on&&!((r.rcp||{}).bc)){capNo(id,'bc');return}
@@ -997,7 +1003,7 @@ function chgList(x){const p=(PREV.rw||{})[x.id];if(!p||!PREV.m)return[];const lb
 if(p.c!==x.c)a.push('Lớp '+p.c+' → '+x.c);if(p.d!==(+x.d||0))a.push('Giảm '+p.d+'% → '+(+x.d||0)+'%');if(p.ms!==ms||p.pp!==pp(x))a.push('Suất ăn '+lb(p.ms)+(p.pp?' ('+mn(p.pp)+')':'')+' → '+lb(ms)+(pp(x)?' ('+mn(pp(x))+')':''));
 if(ms&&p.ms&&p.sc!==x.sc)a.push('Lịch ăn T2–T'+(p.sc==='6'?6:7)+' → T2–T'+(x.sc==='6'?6:7));if(p.bt!==(+x.bt||0))a.push('Bán trú '+mn(p.bt)+' → '+mn(+x.bt||0));if(p.xe!==(+x.xe||0))a.push('Tiền xe '+mn(p.xe)+' → '+mn(+x.xe||0));return a}
 // Gộp 2 tháng / 1 tháng khi in: lựa chọn lưu theo từng học sinh (g2), phần tháng trước đã ghi vào phiếu đã cấp số lưu lại (pv)
-const KP={pt:['hp'],ta:['an','bt','cs','xe'],bc:['hp','an','bt','cs','xe']},G2S={};
+const KP={pt:['hp','xe'],ta:['an','bt','cs'],bc:['hp','an','bt','cs','xe']},G2S={};
 const g2m=(x,k)=>{const g=(x.g2||{})[k]||G2S[x.id+k];if(g)return g;if(k!=='bp'){if((x.rcp||{})[k])return(x.pv||{})[k]?((x.pv[k].only)?'p':'2'):'1';const b=(x.g2||{}).bp||G2S[x.id+'bp'];if(b)return b}return'2'};
 const pvLive=(x,k)=>{const p=(PREV.pr||{})[x.id];if(!p||!dbt(x))return null;const R={};let t=0;KP[k].forEach(q=>{R[q]=p.R[q]||0;t+=R[q]});return t>0?{m:PREV.m,c:p.c,d:p.d,ms:p.ms||'',R,t}:null};
 const carryOf=(x,k)=>{if(alloc(x))return null;const s=(x.pv||{})[k];if((x.rcp||{})[k])return s||null;return s||pvLive(x,k)};
