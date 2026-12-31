@@ -258,12 +258,56 @@ const box=(x,y,w,h,f,ex)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'
 function chuVua(s,w,max,min,ml){s=String(s||'').toUpperCase();const W=(t,f)=>t.length*f*.67;for(let f=max;f>=min;f-=.5){const L=[];let c='';for(const x of s.split(/\s+/)){const n=c?c+' '+x:x;if(c&&W(n,f)>w){L.push(c);c=x}else c=n}L.push(c);if(L.length<=ml&&L.every(l=>W(l,f)<=w))return {f,L}}
   const n=Math.max(3,Math.floor(w/(min*.67)));return {f:min,L:s.split(/\s+/).reduce((a,x)=>{const l=a[a.length-1];if(l&&(l+' '+x).length<=n)a[a.length-1]=l+' '+x;else a.push(x);return a},[]).slice(0,ml+1)}}
 const chuSvg=(L,f,cx,y,ex)=>'<text text-anchor="middle" font-size="'+f+'"'+(ex||'')+'>'+L.map((l,i)=>'<tspan x="'+cx.toFixed(1)+'" y="'+(y+f*.86+i*f*1.17).toFixed(1)+'">'+esc(l)+'</tspan>').join('')+'</text>';
+/* ---------- sơ đồ nhìn nghiêng 3D: cùng phòng, vị trí, tài sản và số người; sàn nghiêng, tường có bề dày và chiều cao ---------- */
+let V3D=(()=>{try{return localStorage.getItem('cs-3d')==='1'}catch(e){return false}})();
+const D3DEF='<defs><pattern id="g3go" width="90" height="16" patternUnits="userSpaceOnUse"><rect width="90" height="16" fill="#b9845a"/><rect width="90" height="8" fill="#c08c61"/><path d="M0 8h90M0 16h90M30 0v8M75 8v8" stroke="#9a6a44" stroke-width="1"/></pattern>'+
+  '<pattern id="g3gs" width="90" height="16" patternUnits="userSpaceOnUse"><rect width="90" height="16" fill="#dcb88d"/><rect width="90" height="8" fill="#e2c098"/><path d="M0 8h90M0 16h90M40 0v8M10 8v8" stroke="#c29a6e" stroke-width="1"/></pattern>'+
+  '<pattern id="g3ga" width="26" height="20" patternUnits="userSpaceOnUse"><rect width="26" height="20" fill="#ebe6de"/><path d="M0 0h26M0 0v20" stroke="#d5cdc1" stroke-width="1.2"/></pattern>'+
+  '<pattern id="g3da" width="60" height="44" patternUnits="userSpaceOnUse"><rect width="60" height="44" fill="#e4ddd1"/><path d="M0 0h60M0 0v44" stroke="#cfc6b7" stroke-width="1.4"/><path d="M8 30c12-6 22 4 38-4" stroke="#d6cdbf" fill="none"/></pattern>'+
+  '<linearGradient id="g3tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e2d6"/><stop offset="1" stop-color="#cfc5b6"/></linearGradient></defs>';
+function ve3D(P,M,HL){P=canSan(P);HLB=null;HLG=[];const K=.8,HW=18,TW=6,Y=v=>v*K;const ngoai=p=>/bao ve/.test(nrm(p.ten)),T=P.filter(([,p])=>p.loai!=='y'&&!ngoai(p)),B0=T.length?T:P;
+  const bx=Math.min(...B0.map(([,p])=>p.x)),by=Math.min(...B0.map(([,p])=>p.y)),br=Math.max(...B0.map(([,p])=>p.x+p.w)),bb=Math.max(...B0.map(([,p])=>p.y+p.h)),cx=(bx+br)/2,cy=(by+bb)/2;
+  const vx=Math.min(bx,...P.map(([,p])=>p.x))-40,vr=Math.max(br,...P.map(([,p])=>p.x+p.w))+40,vy=Y(by)-HW-40,vb=Y(Math.max(bb,...P.map(([,p])=>p.y+p.h)))+40;
+  let o='<svg class="sdv s3d" viewBox="'+[vx,vy,vr-vx,vb-vy].map(v=>v.toFixed(1)).join(' ')+'" role="group" aria-label="Sơ đồ 3D '+esc(flName(FL))+'">'+SYM+D3DEF;
+  o+='<rect x="'+vx+'" y="'+vy.toFixed(1)+'" width="'+(vr-vx)+'" height="'+(vb-vy).toFixed(1)+'" rx="18" fill="#3a2a1f"/>';
+  /* nền nhà: hành lang lát đá, có bề dày phía trước */
+  o+='<rect x="'+(bx-10)+'" y="'+(Y(bb)).toFixed(1)+'" width="'+(br-bx+20)+'" height="14" fill="#7b6655"/><rect x="'+(bx-10)+'" y="'+(Y(by)-10).toFixed(1)+'" width="'+(br-bx+20)+'" height="'+(Y(bb-by)+10).toFixed(1)+'" fill="url(#g3da)"/>';
+  const san=(p)=>'<rect x="'+(p.x+3)+'" y="'+Y(p.y+3).toFixed(1)+'" width="'+(p.w-6)+'" height="'+Y(p.h-6).toFixed(1)+'" fill="'+({c:'url(#g3gs)',o:'url(#g3go)',f:'url(#g3gs)',g:'url(#g3go)',k:'url(#g3ga)',w:'url(#g3ga)',s:'url(#g3ga)',l:'#efe3c7'}[p.loai]||'url(#g3gs)')+'"/><rect x="'+(p.x+3)+'" y="'+Y(p.y+3).toFixed(1)+'" width="'+(p.w-6)+'" height="'+Y(p.h-6).toFixed(1)+'" fill="'+(MAUP[p.loai]||MAUP.f)+'" opacity=".22"/>';
+  const I=[],L2=[];let top='';
+  /* tường: mặt trên sáng, mặt trước tối hơn; chừa khoảng cửa */
+  const tuongN=(x0,x1,gy)=>{if(x1-x0<2)return;I.push([gy+TW/2,'<rect x="'+x0.toFixed(1)+'" y="'+(Y(gy)+TW*K/2-HW).toFixed(1)+'" width="'+(x1-x0).toFixed(1)+'" height="'+HW+'" fill="url(#g3tg)"/><rect x="'+x0.toFixed(1)+'" y="'+(Y(gy)-TW*K/2-HW).toFixed(1)+'" width="'+(x1-x0).toFixed(1)+'" height="'+(TW*K).toFixed(1)+'" fill="#fbf8f2" stroke="#d8cfc2" stroke-width=".6"/>'])};
+  const tuongD=(gx,y0,y1)=>{if(y1-y0<2)return;I.push([y1,'<rect x="'+(gx-TW/2).toFixed(1)+'" y="'+(Y(y0)-HW).toFixed(1)+'" width="'+TW+'" height="'+Y(y1-y0).toFixed(1)+'" fill="#fbf8f2" stroke="#d8cfc2" stroke-width=".6"/><rect x="'+(gx-TW/2).toFixed(1)+'" y="'+(Y(y1)-HW).toFixed(1)+'" width="'+TW+'" height="'+HW+'" fill="#cfc5b6"/>'])};
+  const cat=(a,b,g)=>g?[[a,Math.max(a,g[0])],[Math.min(b,g[1]),b]]:[[a,b]];
+  P.forEach(([id,p])=>{const {x,y,w,h}=p,m=M[id],X=x+w/2;
+    if(p.loai==='y'){I.push([-1e9+y,'<g transform="scale(1 '+K+')">'+(/xe/.test(nrm(p.ten))?baiXe(p):sanVuon(x,y,w,h,p.ten,false))+'</g>']);if(m)L2.push(chip(m,X,Y(y+h)-30).o);return}
+    I.push([-1e9+y,'<g class="ph" role="button" tabindex="0" data-r="'+esc(id)+'" aria-label="'+esc(p.ten)+'"><title>'+esc(p.ten)+'</title>'+san(p)+'</g>']);
+    /* cửa: cùng cách tính như sơ đồ phẳng */
+    let side='';if(p.cua&&/^[tblr]/.test(p.cua))side=p.cua[0];else if(!'sl'.includes(p.loai)&&!ngoai(p)){side=y-by<20&&bb-y-h>60&&x-bx>20&&br-x-w>20?'b':bb-y-h<20&&x-bx>20&&br-x-w>20?'t':x-bx<20?'r':br-x-w<20?'l':y+h/2<cy?'b':'t'}
+    const de=P.map(q=>q[1]).filter(q=>q!==p&&q.loai!=='y'&&q.w*q.h<w*h&&q.x<x+w-12&&q.x+q.w>x+12&&q.y<y+h-12&&q.y+q.h>y+12&&q.y>y+h/2),day=de.length?Math.min(...de.map(q=>q.y)):y+h;
+    const dx=/^[tb]r/.test(p.cua||'')?x+w-52:x+16,gH=side==='t'||side==='b'?[dx,dx+36]:null,gV=side==='l'||side==='r'?[day-48,day-12]:null,ok=w>70&&h>70;
+    cat(x,x+w,side==='t'&&ok?gH:null).forEach(([a,b])=>tuongN(a,b,y+TW/2));cat(x,x+w,side==='b'&&ok?gH:null).forEach(([a,b])=>tuongN(a,b,y+h-TW/2));
+    cat(y,y+h,side==='l'&&ok?gV:null).forEach(([a,b])=>tuongD(x+TW/2,a,b));cat(y,y+h,side==='r'&&ok?gV:null).forEach(([a,b])=>tuongD(x+w-TW/2,a,b));
+    /* tên phòng, số món */
+    const s2='sw'.includes(p.loai)?p.ten.replace(/\s+\d+$/,''):p.ten,t=chuVua(s2,w-26,w<100?13:15,9.5,h<110?1:w<100?4:2),th=t.L.length*t.f*1.17,ly=Y(y)+TW*K/2+7;
+    L2.push('<g pointer-events="none"><rect x="'+(X-Math.min(w-14,t.L.reduce((a,l)=>Math.max(a,l.length*t.f*.67),0)+14)/2).toFixed(1)+'" y="'+(ly-3).toFixed(1)+'" width="'+Math.min(w-14,t.L.reduce((a,l)=>Math.max(a,l.length*t.f*.67),0)+14).toFixed(1)+'" height="'+(th+6).toFixed(1)+'" rx="6" fill="#fffaf0" opacity=".88"/>'+chuSvg(t.L,t.f,X,ly)+'</g>');
+    let yTop=y+(ly+th+6-Y(y))/K;if(m&&w>=60)L2.push(chip(m,X,Math.round(Y(day)-23),w<112).o);
+    /* người */
+    const nN=p.nn||0,nD=p.nd||0,coNg=nN+nD>0&&w>=80&&h>=110;let yBot=day-TW-HW/K-2-(m?8:0);
+    if(coNg){const fy=yBot-6;let l=x+14,r=x+w-14;if(side==='b'){if(/^br/.test(p.cua||''))r=x+w-56;else l=x+56}if(side==='l')l=x+42;if(side==='r')r=x+w-42;I.push([fy,veNguoi(nN,nD,l,r,Y(fy)-30,1)]);yBot-=34/K}
+    /* đồ đạc: hình vẽ của phòng đặt nằm trên sàn */
+    const A=artOf(p).slice(0,p.loai==='k'?2:1),con=yBot-yTop-8;if(A.length&&con>30&&w>60){let tw=0;const B=A.map(k=>{const [vw,vh]=SZ[k];return [k,vw,vh]});
+      const f=Math.min(1.15,(w-34)/B.reduce((a,b)=>a+b[1]+10,0),con/Math.max(...B.map(b=>b[2])));if(f>.25){let ax=X-B.reduce((a,b)=>a+b[1]*f+10,0)/2+5,ay=yTop+(con-Math.max(...B.map(b=>b[2]))*f)/2+4;
+        let g='';B.forEach(([k,vw,vh])=>{g+='<ellipse cx="'+(ax+vw*f/2).toFixed(1)+'" cy="'+(ay+vh*f+3).toFixed(1)+'" rx="'+(vw*f*.48).toFixed(1)+'" ry="'+(Math.max(4,vh*f*.12)).toFixed(1)+'" fill="#000" opacity=".16"/>'+use(k,ax,ay,vw*f,vh*f);ax+=vw*f+10});
+        I.push([ay+con/2,'<g transform="scale(1 '+K+')" pointer-events="none">'+g+'</g>'])}}
+    if(id===SELR)top='<rect x="'+(x+3)+'" y="'+(Y(y)-HW+3).toFixed(1)+'" width="'+(w-6)+'" height="'+(Y(h)+HW-6).toFixed(1)+'" fill="none" stroke="#f2b705" stroke-width="7" rx="4" pointer-events="none"/>'});
+  I.sort((a,b)=>a[0]-b[0]).forEach(([,g])=>o+=g);
+  return o+L2.join('')+top+'</svg>'}
 /* hình người trong phòng: ngồi trên ghế và đứng, cử động nhẹ */
 const AO=['#3b82f6','#ef4444','#22c55e','#f59e0b','#a855f7','#06b6d4','#ec4899'];
-function veNguoi(nN,nD,l,r,y){const S=17,fit=Math.max(1,Math.floor((r-l)/S)),tong=nN+nD;let ds=[];for(let i=0;i<nN;i++)ds.push('n');for(let i=0;i<nD;i++)ds.push('d');
+function veNguoi(nN,nD,l,r,y,bong){const S=17,fit=Math.max(1,Math.floor((r-l)/S)),tong=nN+nD;let ds=[];for(let i=0;i<nN;i++)ds.push('n');for(let i=0;i<nD;i++)ds.push('d');
   let du=0;if(tong>fit){du=tong-(fit-1);const kn=Math.round((fit-1)*nN/tong);ds=[].concat(Array(kn).fill('n'),Array(fit-1-kn).fill('d'))}
   const n=ds.length+(du?1:0),x0=(l+r)/2-n*S/2;let o='<g class="ngg" pointer-events="none">';
-  ds.forEach((k,i)=>{const gx=x0+i*S,c=AO[(i*3+k.length)%AO.length],dl=(-(i*0.37)%2.2).toFixed(2);
+  ds.forEach((k,i)=>{const gx=x0+i*S,c=AO[(i*3+k.length)%AO.length],dl=(-(i*0.37)%2.2).toFixed(2);if(bong)o+='<ellipse cx="'+(gx+8.5).toFixed(1)+'" cy="'+(y+30)+'" rx="8" ry="2.6" fill="#000" opacity=".28"/>';
     o+=k==='n'?'<g transform="translate('+gx.toFixed(1)+','+y+')"><rect x="1" y="21" width="15" height="3" rx="1" fill="#9a6b43"/><path d="M3 24v6M14 24v6" stroke="#6b4a2e" stroke-width="1.6"/><g class="ngn" style="animation-delay:'+dl+'s"><circle cx="8" cy="7" r="3.8" fill="#f4c99e" stroke="'+NAVY+'" stroke-width="1"/><rect x="4.5" y="11.5" width="7" height="9" rx="2.5" fill="'+c+'" stroke="'+NAVY+'" stroke-width=".8"/></g><path d="M7 21h6v8" fill="none" stroke="'+NAVY+'" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>'
       :'<g transform="translate('+gx.toFixed(1)+','+y+')"><g class="ngd" style="animation-delay:'+dl+'s"><circle cx="8" cy="4.5" r="3.8" fill="#f4c99e" stroke="'+NAVY+'" stroke-width="1"/><rect x="4.5" y="9" width="7" height="10" rx="2.5" fill="'+c+'" stroke="'+NAVY+'" stroke-width=".8"/><path d="M6.3 19v10M9.7 19v10" stroke="'+NAVY+'" stroke-width="2.2" stroke-linecap="round"/><path d="M4.6 11l-2 6M11.4 11l2 6" stroke="'+NAVY+'" stroke-width="1.8" stroke-linecap="round"/></g></g>'});
   if(du)o+='<text x="'+(x0+ds.length*S+12).toFixed(1)+'" y="'+(y+21)+'" text-anchor="middle" font-size="12" font-weight="800" fill="'+NAVY+'">+'+du+'</text>';
@@ -424,7 +468,7 @@ function rSd(){const R=rooms();if(!R.length){$('#s-sd').innerHTML=trong();return
   let o='<div class="kpis noprint">'+kpi('Phòng đã nhập tài sản',co+' / '+R.length,'<div class="pbar"><i style="width:'+Math.round(co*100/R.length)+'%"></i></div>')+kpi('Tổng tài sản',fmt(sl),'đơn vị đang theo dõi')+kpi('Đang hỏng',fmt(h),h?'phòng có nhãn đỏ trên sơ đồ':'không có',h?'bad':'ok')+kpi('Phiếu sửa chưa xong',mo,mo?'xem trong Báo hỏng, sửa chữa':'không có',mo?'wn':'ok')+'</div>';
   o+='<div class="bar noprint"><div class="fls">'+fs.map(f=>'<button type="button" class="fl'+(f===FL?' on':'')+'" data-fl="'+esc(f)+'">'+esc(flName(f))+'</button>').join('')+'</div><span class="sp"></span><button class="btn" type="button" data-a="addph">+ Phòng</button><button class="btn" type="button" data-a="imp">Nhập Excel</button><button class="btn" type="button" data-a="xlsx">Xuất Excel</button></div>';
   const L=R.filter(([,p])=>flKey(p)===FL),P=L.filter(([,p])=>p.w&&p.h),N=L.filter(([,p])=>!(p.w&&p.h)&&!p.hl),HL=L.find(([,p])=>p.hl),HM=HL&&M[HL[0]];
-  if(P.length)o+='<div class="sdk noprint"><div class="sdt"><h2>'+esc((FL.split('|')[1]?'Khu '+FL.split('|').join(' – '):FL.split('|')[0]))+'</h2><div class="lg2">'+Object.keys(LP).filter(k=>!'ys'.includes(k)&&L.some(([,p])=>p.loai===k)).map(k=>'<span><i style="background:'+MAUP[k]+'"></i>'+LP[k]+'</span>').join('')+'</div><button type="button" class="btn sm'+(HL&&HL[0]===SELR?' pri':'')+'" data-a="hl" title="Tài sản để ở hành lang của tầng này (bình chữa cháy, ghế chờ, đèn…). Cũng có thể bấm vào chỗ hành lang trên sơ đồ.">🚶 Hành lang'+(HM?' · '+fmt(HM.sl)+' món'+(HM.h?' · '+HM.h+' hỏng':''):'')+'</button><button type="button" class="btn sm'+(CHINH?' pri':'')+'" data-a="chinh" title="Kéo phòng để dời, kéo cạnh để nới hoặc thu, tự hít thẳng mép với phòng bên cạnh">'+(CHINH?'✓ Xong chỉnh':'📐 Chỉnh vị trí phòng')+'</button>'+'<div class="zm"><button type="button" data-a="zo" aria-label="Thu nhỏ">−</button><button type="button" data-a="zi" aria-label="Phóng to">+</button><button type="button" data-a="zf">Vừa khung</button></div></div><div class="mapw">'+veSoDo(P,M,HL)+'</div></div>';
+  if(P.length)o+='<div class="sdk noprint"><div class="sdt"><h2>'+esc((FL.split('|')[1]?'Khu '+FL.split('|').join(' – '):FL.split('|')[0]))+'</h2><div class="lg2">'+Object.keys(LP).filter(k=>!'ys'.includes(k)&&L.some(([,p])=>p.loai===k)).map(k=>'<span><i style="background:'+MAUP[k]+'"></i>'+LP[k]+'</span>').join('')+'</div><button type="button" class="btn sm'+(HL&&HL[0]===SELR?' pri':'')+'" data-a="hl" title="Tài sản để ở hành lang của tầng này (bình chữa cháy, ghế chờ, đèn…). Cũng có thể bấm vào chỗ hành lang trên sơ đồ.">🚶 Hành lang'+(HM?' · '+fmt(HM.sl)+' món'+(HM.h?' · '+HM.h+' hỏng':''):'')+'</button><button type="button" class="btn sm'+(V3D?' pri':'')+'" data-a="v3d" title="Chuyển qua lại giữa sơ đồ phẳng và sơ đồ nhìn nghiêng 3D">'+(V3D?'▦ Sơ đồ phẳng':'🧊 Xem 3D')+'</button>'+(V3D?'':'<button type="button" class="btn sm'+(CHINH?' pri':'')+'" data-a="chinh" title="Kéo phòng để dời, kéo cạnh để nới hoặc thu, tự hít thẳng mép với phòng bên cạnh">'+(CHINH?'✓ Xong chỉnh':'📐 Chỉnh vị trí phòng')+'</button>')+'<div class="zm"><button type="button" data-a="zo" aria-label="Thu nhỏ">−</button><button type="button" data-a="zi" aria-label="Phóng to">+</button><button type="button" data-a="zf">Vừa khung</button></div></div><div class="mapw">'+(V3D?ve3D(P,M,HL):veSoDo(P,M,HL))+'</div></div>';
   if(N.length)o+=(P.length?'':'<svg width="0" height="0" style="position:absolute" aria-hidden="true">'+SYM+'</svg>')+'<div class="tps noprint">'+N.map(([id,p])=>thePhong(id,p,M[id])).join('')+'</div>';
   o+=SELR?card(SELR):'<p class="empty noprint">Bấm vào một phòng để xem và nhập tài sản của phòng đó.</p>';
   const mw=$('.mapw'),sx=mw?mw.scrollLeft:0;$('#s-sd').innerHTML=o;datZoom();const m2=$('.mapw');if(m2)m2.scrollLeft=sx}
@@ -801,6 +845,7 @@ document.addEventListener('click',async e=>{const T=e.target;
     else if(a==='zo')zoom(.8);
     else if(a==='zf')zoom(0);
     else if(a==='hl')selHL();
+    else if(a==='v3d'){V3D=!V3D;LS.s('cs-3d',V3D?'1':'');if(V3D)CHINH=false;render()}
     else if(a==='chinh'){CHINH=!CHINH;render();if(CHINH)toast('Bấm một phòng, rồi kéo thân để dời hoặc kéo ô vàng ở cạnh để nới, thu. Mép tự hít thẳng với phòng bên cạnh.')}
     else if(a==='gyph'&&SELR)openGoiYPhong(SELR);
     else if(a==='doin'&&SELR)openDoiNhieu(SELR);
