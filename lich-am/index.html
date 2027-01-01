@@ -47,6 +47,8 @@ button{cursor:pointer}
 .c.today{box-shadow:inset 0 0 0 2px var(--pri)}
 .c.sel{background:var(--pri);color:#fff}
 .c.sel .s,.c.sel .l{color:#fff!important}
+.c.co .s{width:32px;height:32px;display:grid;place-items:center;border:2.5px solid var(--red);border-radius:50%;margin-top:-2px}
+.c.sel.co .s{border-color:#fff}
 .dots{position:absolute;bottom:4px;left:0;right:0;display:flex;gap:3px;justify-content:center}
 .dots i{width:6px;height:6px;border-radius:50%;background:var(--org)}
 .dots i.v{background:var(--pri)}
@@ -321,6 +323,7 @@ button{cursor:pointer}
       if (jd == sj) cls += ' sel';
       var lt = l.d == 1 ? l.d + '/' + l.m + (l.leap ? 'N' : '') : (l.d == 15 ? 'Rằm' : l.d);
       var ns = notesOn(o), dots = '';
+      if (ns.length) cls += ' co';
       ns.slice(0, 3).forEach(function (n) { dots += '<i class="' + (n.type == 'hen' ? '' : 'v') + '"></i>'; });
       h += '<button class="' + cls + '" data-jd="' + jd + '" aria-label="' + o.d + '/' + o.m + ', âm ' + l.d + '/' + l.m + (L.length ? ', ' + esc(L.map(function (x) { return x.t; }).join(', ')) : '') + (ns.length ? ', ' + ns.length + ' ghi chú' : '') + '">' +
         '<span class="s">' + o.d + '</span><span class="l' + (l.d == 1 || l.d == 15 ? ' m1' : '') + '">' + lt + '</span>' + (dots ? '<span class="dots">' + dots + '</span>' : '') + '</button>';
